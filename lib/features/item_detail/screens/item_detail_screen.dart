@@ -52,7 +52,7 @@ class ItemDetailScreen extends StatelessWidget {
                             ),
                           );
                         },
-                        errorBuilder: (_, __, ___) => _placeholder(),
+                        errorBuilder: (_, _, _) => _placeholder(),
                       )
                     : _placeholder(),
               ),

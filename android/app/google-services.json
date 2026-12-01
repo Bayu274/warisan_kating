@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "674705990261",
+    "project_id": "warisan-kating",
+    "storage_bucket": "warisan-kating.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:674705990261:android:0ab4745b18433beee80e3c",
+        "android_client_info": {
+          "package_name": "com.example.warisan_kating"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDXSNG_o17XpMfc_48SSJCXmoLj830Q1VM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
