@@ -45,12 +45,12 @@ class ItemCard extends StatelessWidget {
                                   strokeWidth: 2,
                                   value: progress.expectedTotalBytes != null
                                       ? progress.cumulativeBytesLoaded /
-                                            progress.expectedTotalBytes!
+                                          progress.expectedTotalBytes!
                                       : null,
                                 ),
                               );
                             },
-                            errorBuilder: (_, __, ___) =>
+                            errorBuilder: (_, _, _) =>
                                 const _ImagePlaceholder(),
                           )
                         : const _ImagePlaceholder(),

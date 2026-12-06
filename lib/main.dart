@@ -32,7 +32,9 @@ class _FirebaseStartupState extends State<_FirebaseStartup> {
       _error = null;
     });
     try {
-      await Firebase.initializeApp().timeout(const Duration(seconds: 12));
+      await Firebase.initializeApp(
+        options: DefaultFirebaseOptions.currentPlatform,
+      ).timeout(const Duration(seconds: 12));
     } catch (error) {
       if (!mounted) return;
       setState(() {

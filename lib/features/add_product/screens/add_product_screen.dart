@@ -53,7 +53,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
 
   // ---- image picking ----
 
-  Future<void> _pickImage(BuildContext context) async {
+  Future<void> _pickImage() async {
     final source = await showModalBottomSheet<_ImageSourceChoice>(
       context: context,
       builder: (_) => const _ImageSourceSheet(),
@@ -126,7 +126,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
         _condition = _conditions.first;
       });
     } catch (e) {
-      if (!context.mounted) return;
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Gagal menyimpan: $e')),
       );
@@ -149,7 +149,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // --- image picker area ---
-              _ImagePreview(file: _imageFile, onTap: () => _pickImage(context)),
+              _ImagePreview(file: _imageFile, onTap: _pickImage),
               const SizedBox(height: 20),
 
               // --- title ---
