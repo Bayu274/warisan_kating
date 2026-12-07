@@ -1,0 +1,10 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Development/demo rules: demo mode does not use Firebase Auth.
+    // Harden to `request.auth != null` before real public release.
+    match /{document=**} {
+      allow read, write: if true;
+    }
+  }
+}

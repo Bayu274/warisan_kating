@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -58,7 +60,10 @@ class FirestoreItemService implements ItemService {
         'Nama kategori tidak valid',
       );
     }
-    await _categories.doc(id).set({'name': name}, SetOptions(merge: true));
+    await _categories
+        .doc(id)
+        .set({'name': name}, SetOptions(merge: true))
+        .timeout(AppConstants.networkTimeout);
   }
 
   // ---------------------------------------------------------------------------
@@ -113,7 +118,11 @@ class FirestoreItemService implements ItemService {
       }
 
       final savedItem = item.copyWith(id: id, imageUrl: imageUrl);
-      await _col.doc(id).set(savedItem.toMap());
+      await _col.doc(id).set(savedItem.toMap()).timeout(AppConstants.networkTimeout);
+    } on TimeoutException {
+      throw Exception(
+        'Server tidak merespons. Pastikan Cloud Firestore sudah aktif dan internet stabil.',
+      );
     } on FirebaseException catch (e) {
       throw Exception('Failed to add item: ${e.message}');
     }
@@ -154,15 +163,36 @@ class FirestoreItemService implements ItemService {
   // PRIVATE — image upload
   // ---------------------------------------------------------------------------
 
-  /// Uploads [file] to `items/<itemId>.jpg` and returns the download URL.
-  Future<String> _uploadImage(File file, String itemId) async {
-    final ref = _storage.ref('items/$itemId.jpg');
-    final uploadTask = ref.putFile(
-      file,
-      SettableMetadata(contentType: 'image/jpeg'),
-    );
+  Future<String> _toDataUri(File file) async {
+    if (await file.length() > 700 * 1024) {
+      throw Exception(
+        'Ukuran foto terlalu besar (maks 700 KB setelah kompresi). Coba foto lain.',
+      );
+    }
+    final bytes = await file.readAsBytes();
+    return 'data:image/jpeg;base64,${base64Encode(bytes)}';
+  }
 
-    final snapshot = await uploadTask;
-    return snapshot.ref.getDownloadURL();
+  /// Uploads [file] to `items/<itemId>.jpg` and returns the download URL.
+  /// Stores an inline data URI directly when [AppConstants.useFirebaseStorage] is false,
+  /// or falls back to it if Firebase Storage fails/times out.
+  Future<String> _uploadImage(File file, String itemId) async {
+    if (!AppConstants.useFirebaseStorage) {
+      return _toDataUri(file);
+    }
+    try {
+      final ref = _storage.ref('items/$itemId.jpg');
+      final uploadTask = ref.putFile(
+        file,
+        SettableMetadata(contentType: 'image/jpeg'),
+      );
+
+      final snapshot = await uploadTask.timeout(const Duration(seconds: 25));
+      return await snapshot.ref.getDownloadURL();
+    } on FirebaseException {
+      return _toDataUri(file);
+    } on TimeoutException {
+      return _toDataUri(file);
+    }
   }
 }

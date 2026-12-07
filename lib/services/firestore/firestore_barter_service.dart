@@ -13,10 +13,6 @@ class FirestoreBarterService implements BarterService {
   CollectionReference<Map<String, dynamic>> get _col =>
       _firestore.collection(AppConstants.bartersCollection);
 
-  // ---------------------------------------------------------------------------
-  // CREATE
-  // ---------------------------------------------------------------------------
-
   @override
   Future<void> createRequest(Barter barter) async {
     try {
@@ -26,37 +22,35 @@ class FirestoreBarterService implements BarterService {
     }
   }
 
-  // ---------------------------------------------------------------------------
-  // READ (streams)
-  // ---------------------------------------------------------------------------
-
   @override
   Stream<List<Barter>> incomingRequests(String ownerId) {
     return _col
         .where('ownerId', isEqualTo: ownerId)
-        .orderBy('createdAt', descending: true)
         .snapshots()
-        .map((s) => s.docs.map((d) => Barter.fromMap(d.data())).toList())
+        .map((s) {
+          final items = s.docs.map((d) => Barter.fromMap(d.data())).toList()
+            ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+          return items;
+        })
         .handleError((Object e) {
-      throw Exception('Incoming requests stream error: $e');
-    });
+          throw Exception('Incoming requests stream error: $e');
+        });
   }
 
   @override
   Stream<List<Barter>> outgoingRequests(String requesterId) {
     return _col
         .where('requesterId', isEqualTo: requesterId)
-        .orderBy('createdAt', descending: true)
         .snapshots()
-        .map((s) => s.docs.map((d) => Barter.fromMap(d.data())).toList())
+        .map((s) {
+          final items = s.docs.map((d) => Barter.fromMap(d.data())).toList()
+            ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+          return items;
+        })
         .handleError((Object e) {
-      throw Exception('Outgoing requests stream error: $e');
-    });
+          throw Exception('Outgoing requests stream error: $e');
+        });
   }
-
-  // ---------------------------------------------------------------------------
-  // UPDATE status
-  // ---------------------------------------------------------------------------
 
   @override
   Future<void> acceptRequest(String barterId) =>

@@ -2,13 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
 import 'package:warisan_kating/core/router/app_router.dart';
+import 'package:warisan_kating/features/auth/providers/auth_provider.dart';
 import 'package:warisan_kating/services/barter_service.dart';
 import 'package:warisan_kating/services/chat_service.dart';
+import 'package:warisan_kating/services/item_service.dart';
+import 'package:warisan_kating/services/user_service.dart';
+import 'package:warisan_kating/services/wishlist_service.dart';
 import 'package:warisan_kating/shared/models/barter_model.dart';
 import 'package:warisan_kating/shared/models/item_model.dart';
+import 'package:warisan_kating/shared/models/user_model.dart';
+import 'package:warisan_kating/shared/widgets/app_image.dart';
 
 const _uuid = Uuid();
-const _currentUser = 'current-user'; // TODO: replace with auth
 
 class ItemDetailScreen extends StatelessWidget {
   final Item item;
@@ -16,49 +21,64 @@ class ItemDetailScreen extends StatelessWidget {
   const ItemDetailScreen({super.key, required this.item});
 
   String get _priceLabel {
-    if (item.price <= 0) return 'Barter / Gratis';
+    if (item.price <= 0) {
+      return item.listingType == 'Jual' ? 'Barter / Gratis' : item.listingType;
+    }
     return 'Rp ${item.price.toStringAsFixed(0)}';
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final currentUserId = context.watch<AuthProvider>().currentUserId;
+    final isOwner = currentUserId != null && currentUserId == item.sellerId;
+    final wishlistService = context.read<WishlistService>();
 
     return Scaffold(
-      appBar: AppBar(title: Text(item.title)),
+      appBar: AppBar(
+        title: Text(item.title),
+        actions: [
+          if (currentUserId == null)
+            IconButton(
+              tooltip: 'Simpan ke Wishlist',
+              onPressed: () => Navigator.pushNamed(context, AppRouter.login),
+              icon: const Icon(Icons.bookmark_border_rounded),
+            )
+          else
+            StreamBuilder<Set<String>>(
+              stream: wishlistService.bookmarkedIdsStream(currentUserId),
+              builder: (context, snap) {
+                final saved = (snap.data ?? const <String>{}).contains(item.id);
+                return IconButton(
+                  tooltip: saved ? 'Hapus dari Wishlist' : 'Simpan ke Wishlist',
+                  onPressed: () =>
+                      wishlistService.toggleBookmark(currentUserId, item.id),
+                  icon: Icon(
+                    saved
+                        ? Icons.bookmark_rounded
+                        : Icons.bookmark_border_rounded,
+                    color: saved ? theme.colorScheme.primary : null,
+                  ),
+                );
+              },
+            ),
+        ],
+      ),
       body: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // ---- hero image with loading indicator ----
             AspectRatio(
               aspectRatio: 1,
               child: Container(
                 color: Colors.grey[200],
                 width: double.infinity,
-                child: item.imageUrl.isNotEmpty
-                    ? Image.network(
-                        item.imageUrl,
-                        fit: BoxFit.cover,
-                        loadingBuilder: (_, child, progress) {
-                          if (progress == null) return child;
-                          return Center(
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              value: progress.expectedTotalBytes != null
-                                  ? progress.cumulativeBytesLoaded /
-                                      progress.expectedTotalBytes!
-                                  : null,
-                            ),
-                          );
-                        },
-                        errorBuilder: (_, _, _) => _placeholder(),
-                      )
-                    : _placeholder(),
+                child: AppImage(
+                  url: item.imageUrl,
+                  placeholder: _placeholder(),
+                ),
               ),
             ),
-
-            // ---- info section ----
             Padding(
               padding: const EdgeInsets.all(16),
               child: Column(
@@ -66,15 +86,48 @@ class ItemDetailScreen extends StatelessWidget {
                 children: [
                   Text(item.title, style: theme.textTheme.headlineSmall),
                   const SizedBox(height: 8),
-                  Text(_priceLabel,
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        color: theme.colorScheme.primary,
-                        fontWeight: FontWeight.w700,
-                      )),
+                  Text(
+                    _priceLabel,
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      color: theme.colorScheme.primary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                   const SizedBox(height: 12),
-                  _infoChip(Icons.category, item.condition),
-                  const SizedBox(height: 6),
-                  _infoChip(Icons.person_outline, 'Seller: ${item.sellerId}'),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      Chip(
+                        avatar: const Icon(Icons.sell_outlined, size: 16),
+                        label: Text(item.listingType),
+                      ),
+                      if (item.category.isNotEmpty)
+                        Chip(
+                          avatar: const Icon(Icons.folder_outlined, size: 16),
+                          label: Text(item.category),
+                        ),
+                      Chip(
+                        avatar: const Icon(Icons.verified_outlined, size: 16),
+                        label: Text(item.condition),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  FutureBuilder<User?>(
+                    future: context.read<UserService>().getUserById(
+                      item.sellerId,
+                    ),
+                    builder: (context, snap) {
+                      final seller = snap.data;
+                      final label = seller == null
+                          ? 'Penjual: ${item.sellerId}'
+                          : seller.studyProgram.isNotEmpty
+                          ? 'Penjual: ${seller.name} (${seller.studyProgram})'
+                          : 'Penjual: ${seller.name}';
+                      return _infoChip(Icons.person_outline, label);
+                    },
+                  ),
                   const SizedBox(height: 6),
                   _infoChip(Icons.access_time, _fmtDate(item.timestamp)),
                   const SizedBox(height: 16),
@@ -91,35 +144,88 @@ class ItemDetailScreen extends StatelessWidget {
       ),
       bottomNavigationBar: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-          child: Row(
-            children: [
-              Expanded(
-                child: FilledButton.icon(
-                  onPressed: () => _showBarterDialog(context),
-                  icon: const Icon(Icons.swap_horiz),
-                  label: const Text('Ajukan Barter'),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+          child: isOwner
+              ? FilledButton.icon(
+                  onPressed: () => _confirmDelete(context),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: theme.colorScheme.error,
+                  ),
+                  icon: const Icon(Icons.delete_outline),
+                  label: const Text('Hapus Barang Saya'),
+                )
+              : Row(
+                  children: [
+                    Expanded(
+                      child: FilledButton.icon(
+                        onPressed: () {
+                          if (currentUserId == null) {
+                            Navigator.pushNamed(context, AppRouter.login);
+                            return;
+                          }
+                          _showBarterDialog(context, currentUserId);
+                        },
+                        icon: const Icon(Icons.swap_horiz),
+                        label: const Text('Ajukan Barter'),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () {
+                          if (currentUserId == null) {
+                            Navigator.pushNamed(context, AppRouter.login);
+                            return;
+                          }
+                          _openChat(context, currentUserId);
+                        },
+                        icon: const Icon(Icons.chat_bubble_outline),
+                        label: const Text('Hubungi'),
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => _openChat(context),
-                  icon: const Icon(Icons.chat_bubble_outline),
-                  label: const Text('Hubungi'),
-                ),
-              ),
-            ],
-          ),
         ),
       ),
     );
   }
 
-  // ---- chat ----
+  Future<void> _confirmDelete(BuildContext context) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Hapus Barang?'),
+        content: Text('Barang "${item.title}" akan dihapus permanen.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+    if (confirm != true || !context.mounted) return;
 
-  Future<void> _openChat(BuildContext context) async {
-    // Show loading while finding/creating room
+    try {
+      await context.read<ItemService>().deleteItem(item.id);
+      if (!context.mounted) return;
+      Navigator.pop(context);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Barang berhasil dihapus.')),
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Gagal menghapus: $e')),
+      );
+    }
+  }
+
+  Future<void> _openChat(BuildContext context, String currentUserId) async {
     showDialog(
       context: context,
       barrierDismissible: false,
@@ -127,29 +233,32 @@ class ItemDetailScreen extends StatelessWidget {
     );
 
     try {
+      final userService = context.read<UserService>();
       final room = await context.read<ChatService>().getOrCreateRoom(
-            userId: _currentUser,
+            userId: currentUserId,
             peerId: item.sellerId,
             itemId: item.id,
           );
+      User? peer;
+      try {
+        peer = await userService.getUserById(item.sellerId);
+      } catch (_) {}
 
       if (!context.mounted) return;
-      Navigator.pop(context); // dismiss loader
+      Navigator.pop(context);
       Navigator.pushNamed(context, AppRouter.chatRoom, arguments: {
         'chatId': room.id,
-        'peerName': item.sellerId,
+        'peerName': peer?.name ?? item.sellerId,
       });
     } catch (e) {
       if (!context.mounted) return;
-      Navigator.pop(context); // dismiss loader
+      Navigator.pop(context);
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text('Gagal membuka chat: $e')));
     }
   }
 
-  // ---- barter dialog ----
-
-  void _showBarterDialog(BuildContext context) {
+  void _showBarterDialog(BuildContext context, String currentUserId) {
     final msgCtrl = TextEditingController();
 
     showDialog(
@@ -178,13 +287,20 @@ class ItemDetailScreen extends StatelessWidget {
           ),
           FilledButton(
             onPressed: () async {
+              final text = msgCtrl.text.trim();
+              if (text.isEmpty) {
+                ScaffoldMessenger.of(ctx).showSnackBar(
+                  const SnackBar(content: Text('Tulis tawaran bartermu dulu.')),
+                );
+                return;
+              }
               final barter = Barter(
                 id: _uuid.v4(),
                 itemId: item.id,
                 offerItemId: '',
-                requesterId: _currentUser,
+                requesterId: currentUserId,
                 ownerId: item.sellerId,
-                message: msgCtrl.text.trim(),
+                message: text,
                 status: BarterStatus.pending,
                 createdAt: DateTime.now(),
               );
@@ -194,7 +310,8 @@ class ItemDetailScreen extends StatelessWidget {
                 Navigator.pop(ctx);
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
-                      content: Text('Permintaan barter terkirim!')),
+                    content: Text('Permintaan barter terkirim!'),
+                  ),
                 );
               } catch (e) {
                 if (!ctx.mounted) return;
@@ -208,19 +325,21 @@ class ItemDetailScreen extends StatelessWidget {
           ),
         ],
       ),
-    );
+    ).whenComplete(msgCtrl.dispose);
   }
-
-  // ---- helpers ----
 
   Widget _placeholder() =>
       Center(child: Icon(Icons.image_outlined, size: 64, color: Colors.grey[400]));
 
-  Widget _infoChip(IconData icon, String label) => Row(children: [
-        Icon(icon, size: 18, color: Colors.grey[600]),
-        const SizedBox(width: 6),
-        Flexible(child: Text(label, style: TextStyle(color: Colors.grey[700]))),
-      ]);
+  Widget _infoChip(IconData icon, String label) => Row(
+        children: [
+          Icon(icon, size: 18, color: Colors.grey[600]),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(label, style: TextStyle(color: Colors.grey[700])),
+          ),
+        ],
+      );
 
   String _fmtDate(DateTime dt) => '${dt.day}/${dt.month}/${dt.year}';
 }

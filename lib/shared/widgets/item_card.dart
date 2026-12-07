@@ -1,16 +1,36 @@
 import 'package:flutter/material.dart';
 import 'package:warisan_kating/shared/models/item_model.dart';
+import 'package:warisan_kating/shared/widgets/app_image.dart';
 
 /// A single product card for the home grid.
 class ItemCard extends StatelessWidget {
   final Item item;
   final VoidCallback? onTap;
+  final bool isBookmarked;
+  final VoidCallback? onBookmarkTap;
 
-  const ItemCard({super.key, required this.item, this.onTap});
+  const ItemCard({
+    super.key,
+    required this.item,
+    this.onTap,
+    this.isBookmarked = false,
+    this.onBookmarkTap,
+  });
 
   String get _priceLabel {
-    if (item.price <= 0) return 'Barter / Free';
+    if (item.price <= 0) {
+      return item.listingType == 'Jual' ? 'Barter / Gratis' : item.listingType;
+    }
     return 'Rp ${item.price.toStringAsFixed(0)}';
+  }
+
+  String get _timeLabel {
+    final diff = DateTime.now().difference(item.timestamp);
+    if (diff.inMinutes < 1) return 'Baru saja';
+    if (diff.inMinutes < 60) return '${diff.inMinutes} mnt lalu';
+    if (diff.inHours < 24) return '${diff.inHours} jam lalu';
+    if (diff.inDays < 7) return '${diff.inDays} hr lalu';
+    return '${item.timestamp.day}/${item.timestamp.month}/${item.timestamp.year}';
   }
 
   @override
@@ -26,7 +46,6 @@ class ItemCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // --- image with loading indicator ---
             AspectRatio(
               aspectRatio: 1,
               child: Stack(
@@ -34,33 +53,17 @@ class ItemCard extends StatelessWidget {
                 children: [
                   Container(
                     color: theme.colorScheme.surfaceContainerHighest,
-                    child: item.imageUrl.isNotEmpty
-                        ? Image.network(
-                            item.imageUrl,
-                            fit: BoxFit.cover,
-                            loadingBuilder: (_, child, progress) {
-                              if (progress == null) return child;
-                              return Center(
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  value: progress.expectedTotalBytes != null
-                                      ? progress.cumulativeBytesLoaded /
-                                          progress.expectedTotalBytes!
-                                      : null,
-                                ),
-                              );
-                            },
-                            errorBuilder: (_, _, _) =>
-                                const _ImagePlaceholder(),
-                          )
-                        : const _ImagePlaceholder(),
+                    child: AppImage(
+                      url: item.imageUrl,
+                      placeholder: const _ImagePlaceholder(),
+                    ),
                   ),
                   if (item.category.isNotEmpty)
                     Positioned(
                       left: 8,
                       top: 8,
                       child: Container(
-                        constraints: const BoxConstraints(maxWidth: 120),
+                        constraints: const BoxConstraints(maxWidth: 110),
                         padding: const EdgeInsets.symmetric(
                           horizontal: 9,
                           vertical: 5,
@@ -80,11 +83,34 @@ class ItemCard extends StatelessWidget {
                         ),
                       ),
                     ),
+                  if (onBookmarkTap != null)
+                    Positioned(
+                      right: 6,
+                      top: 6,
+                      child: Material(
+                        color: theme.colorScheme.surface.withValues(alpha: 0.9),
+                        shape: const CircleBorder(),
+                        child: InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: onBookmarkTap,
+                          child: Padding(
+                            padding: const EdgeInsets.all(6),
+                            child: Icon(
+                              isBookmarked
+                                  ? Icons.bookmark_rounded
+                                  : Icons.bookmark_border_rounded,
+                              size: 18,
+                              color: isBookmarked
+                                  ? theme.colorScheme.primary
+                                  : theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
                 ],
               ),
             ),
-
-            // --- details ---
             Padding(
               padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
               child: Column(
@@ -105,13 +131,25 @@ class ItemCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 2),
-                  Text(
-                    item.condition,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: Colors.grey[600],
-                    ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          item.condition,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: Colors.grey[600],
+                          ),
+                        ),
+                      ),
+                      Text(
+                        _timeLabel,
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: Colors.grey[500],
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),

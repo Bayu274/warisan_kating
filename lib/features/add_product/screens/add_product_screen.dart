@@ -1,16 +1,19 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
 import 'package:warisan_kating/core/constants/app_constants.dart';
+import 'package:warisan_kating/features/auth/providers/auth_provider.dart';
 import 'package:warisan_kating/services/image_picker_service.dart';
 import 'package:warisan_kating/services/item_service.dart';
 import 'package:warisan_kating/shared/models/item_model.dart';
+import 'package:warisan_kating/shared/widgets/auth_guard_view.dart';
 
 const _uuid = Uuid();
 
-/// Categories the seller can pick from.
+/// Conditions the seller can pick from.
 const List<String> _conditions = [
   'Baru',
   'Bekas - Layak',
@@ -33,6 +36,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
   final _categoryCtrl = TextEditingController();
 
   String _condition = _conditions.first;
+  String _listingType = AppConstants.listingTypes.first;
   File? _imageFile;
   bool _submitting = false;
 
@@ -51,15 +55,12 @@ class _AddProductScreenState extends State<AddProductScreen> {
     super.dispose();
   }
 
-  // ---- image picking ----
-
   Future<void> _pickImage() async {
     final source = await showModalBottomSheet<_ImageSourceChoice>(
       context: context,
       builder: (_) => const _ImageSourceSheet(),
     );
-    if (source == null) return;
-    if (!mounted) return;
+    if (source == null || !mounted) return;
 
     final service = context.read<ImagePickerService>();
     final file = switch (source) {
@@ -76,30 +77,33 @@ class _AddProductScreenState extends State<AddProductScreen> {
       final kb = (size / 1024).toStringAsFixed(1);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Image compressed to $kb KB'),
+          content: Text('Foto dikompresi ke $kb KB'),
           duration: const Duration(seconds: 2),
         ),
       );
     }
   }
 
-  // ---- submit ----
-
-  Future<void> _submit() async {
+  Future<void> _submit(String userId) async {
     if (!_formKey.currentState!.validate()) return;
 
     setState(() => _submitting = true);
 
     try {
+      final parsedPrice = _listingType == 'Jual'
+          ? (double.tryParse(_priceCtrl.text.trim()) ?? 0)
+          : 0.0;
+
       final item = Item(
         id: _uuid.v4(),
         title: _titleCtrl.text.trim(),
         description: _descCtrl.text.trim(),
-        price: double.tryParse(_priceCtrl.text.trim()) ?? 0,
+        price: parsedPrice,
         condition: _condition,
         category: _categoryCtrl.text.trim(),
-        imageUrl: '', // set by service after upload
-        sellerId: 'current-user', // TODO: replace with auth user id
+        listingType: _listingType,
+        imageUrl: '',
+        sellerId: userId,
         timestamp: DateTime.now(),
       );
 
@@ -115,7 +119,6 @@ class _AddProductScreenState extends State<AddProductScreen> {
         const SnackBar(content: Text('Barang berhasil ditambahkan!')),
       );
 
-      // Reset form
       _formKey.currentState!.reset();
       _titleCtrl.clear();
       _descCtrl.clear();
@@ -124,154 +127,195 @@ class _AddProductScreenState extends State<AddProductScreen> {
       setState(() {
         _imageFile = null;
         _condition = _conditions.first;
+        _listingType = AppConstants.listingTypes.first;
       });
     } catch (e) {
       if (!mounted) return;
+      final msg = e is TimeoutException
+          ? 'Unggah melebihi batas waktu. Pastikan Firestore aktif & internet stabil.'
+          : e.toString().replaceFirst('Exception: ', '');
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Gagal menyimpan: $e')),
+        SnackBar(content: Text('Gagal menyimpan: $msg')),
       );
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
   }
 
-  // ---- build ----
-
   @override
   Widget build(BuildContext context) {
+    final userId = context.watch<AuthProvider>().currentUserId;
+
     return Scaffold(
       appBar: AppBar(title: const Text('Tambah Barang')),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // --- image picker area ---
-              _ImagePreview(file: _imageFile, onTap: _pickImage),
-              const SizedBox(height: 20),
+      body: userId == null
+          ? const AuthGuardView(
+              title: 'Masuk untuk unggah barang',
+              subtitle:
+                  'Login dulu agar pembeli tahu siapa pemilik barang dan bisa menghubungimu.',
+              icon: Icons.add_a_photo_outlined,
+            )
+          : SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _ImagePreview(file: _imageFile, onTap: _pickImage),
+                    const SizedBox(height: 18),
 
-              // --- title ---
-              TextFormField(
-                controller: _titleCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'Judul',
-                  border: OutlineInputBorder(),
-                ),
-                textInputAction: TextInputAction.next,
-                validator: (v) => (v == null || v.trim().isEmpty)
-                    ? 'Judul wajib diisi'
-                    : null,
-              ),
-              const SizedBox(height: 14),
-
-              // --- description ---
-              TextFormField(
-                controller: _descCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'Deskripsi',
-                  border: OutlineInputBorder(),
-                ),
-                maxLines: 3,
-                textInputAction: TextInputAction.next,
-                validator: (v) => (v == null || v.trim().isEmpty)
-                    ? 'Deskripsi wajib diisi'
-                    : null,
-              ),
-              const SizedBox(height: 14),
-
-              StreamBuilder<List<String>>(
-                stream: _categoriesStream,
-                builder: (context, snapshot) {
-                  final categories =
-                      <String>{
-                        ...AppConstants.defaultCategories,
-                        ...?snapshot.data,
-                      }.toList()..sort(
-                        (a, b) => a.toLowerCase().compareTo(b.toLowerCase()),
-                      );
-                  return TextFormField(
-                    controller: _categoryCtrl,
-                    decoration: InputDecoration(
-                      labelText: 'Kategori',
-                      hintText: 'Contoh: Buku, Elektronik, Pakaian',
-                      helperText: 'Pilih kategori atau tulis kategori baru',
-                      border: const OutlineInputBorder(),
-                      suffixIcon: categories.isEmpty
-                          ? null
-                          : PopupMenuButton<String>(
-                              tooltip: 'Pilih kategori tersimpan',
-                              icon: const Icon(Icons.expand_more_rounded),
-                              onSelected: (value) => _categoryCtrl.text = value,
-                              itemBuilder: (context) => categories
-                                  .map(
-                                    (category) => PopupMenuItem(
-                                      value: category,
-                                      child: Text(category),
-                                    ),
-                                  )
-                                  .toList(),
-                            ),
+                    // --- listing type selector (Jual / Barter / Gratis / Pinjam) ---
+                    Text(
+                      'Jenis Penawaran',
+                      style: Theme.of(context).textTheme.titleSmall,
                     ),
-                    textCapitalization: TextCapitalization.words,
-                    textInputAction: TextInputAction.next,
-                    validator: (value) => value == null || value.trim().isEmpty
-                        ? 'Kategori wajib diisi'
-                        : null,
-                  );
-                },
-              ),
-              const SizedBox(height: 14),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      children: AppConstants.listingTypes.map((type) {
+                        final selected = type == _listingType;
+                        return ChoiceChip(
+                          label: Text(type),
+                          selected: selected,
+                          onSelected: (_) => setState(() {
+                            _listingType = type;
+                            if (type != 'Jual') _priceCtrl.clear();
+                          }),
+                        );
+                      }).toList(),
+                    ),
+                    const SizedBox(height: 16),
 
-              // --- price ---
-              TextFormField(
-                controller: _priceCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'Harga (Rp) — kosongkan jika barter/gratis',
-                  border: OutlineInputBorder(),
-                  prefixText: 'Rp ',
+                    TextFormField(
+                      controller: _titleCtrl,
+                      decoration: const InputDecoration(
+                        labelText: 'Judul',
+                        border: OutlineInputBorder(),
+                      ),
+                      textInputAction: TextInputAction.next,
+                      validator: (v) => (v == null || v.trim().isEmpty)
+                          ? 'Judul wajib diisi'
+                          : null,
+                    ),
+                    const SizedBox(height: 14),
+
+                    TextFormField(
+                      controller: _descCtrl,
+                      decoration: const InputDecoration(
+                        labelText: 'Deskripsi',
+                        border: OutlineInputBorder(),
+                      ),
+                      maxLines: 3,
+                      textInputAction: TextInputAction.next,
+                      validator: (v) => (v == null || v.trim().isEmpty)
+                          ? 'Deskripsi wajib diisi'
+                          : null,
+                    ),
+                    const SizedBox(height: 14),
+
+                    StreamBuilder<List<String>>(
+                      stream: _categoriesStream,
+                      builder: (context, snapshot) {
+                        final categories = <String>{
+                          ...AppConstants.defaultCategories,
+                          ...?snapshot.data,
+                        }.toList()
+                          ..sort(
+                            (a, b) =>
+                                a.toLowerCase().compareTo(b.toLowerCase()),
+                          );
+                        return TextFormField(
+                          controller: _categoryCtrl,
+                          decoration: InputDecoration(
+                            labelText: 'Kategori',
+                            hintText: 'Contoh: Buku, Elektronik, Pakaian',
+                            helperText:
+                                'Pilih kategori atau tulis kategori baru',
+                            border: const OutlineInputBorder(),
+                            suffixIcon: categories.isEmpty
+                                ? null
+                                : PopupMenuButton<String>(
+                                    tooltip: 'Pilih kategori tersimpan',
+                                    icon: const Icon(Icons.expand_more_rounded),
+                                    onSelected: (value) =>
+                                        _categoryCtrl.text = value,
+                                    itemBuilder: (context) => categories
+                                        .map(
+                                          (category) => PopupMenuItem(
+                                            value: category,
+                                            child: Text(category),
+                                          ),
+                                        )
+                                        .toList(),
+                                  ),
+                          ),
+                          textCapitalization: TextCapitalization.words,
+                          textInputAction: TextInputAction.next,
+                          validator: (value) =>
+                              value == null || value.trim().isEmpty
+                              ? 'Kategori wajib diisi'
+                              : null,
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 14),
+
+                    if (_listingType == 'Jual') ...[
+                      TextFormField(
+                        controller: _priceCtrl,
+                        decoration: const InputDecoration(
+                          labelText: 'Harga (Rp)',
+                          border: OutlineInputBorder(),
+                          prefixText: 'Rp ',
+                        ),
+                        keyboardType: TextInputType.number,
+                        validator: (v) {
+                          if (_listingType != 'Jual') return null;
+                          final price = double.tryParse(v?.trim() ?? '');
+                          if (price == null || price < 0) {
+                            return 'Masukkan nominal harga yang valid';
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 14),
+                    ],
+
+                    DropdownButtonFormField<String>(
+                      initialValue: _condition,
+                      decoration: const InputDecoration(
+                        labelText: 'Kondisi',
+                        border: OutlineInputBorder(),
+                      ),
+                      items: _conditions
+                          .map((c) => DropdownMenuItem(value: c, child: Text(c)))
+                          .toList(),
+                      onChanged: (v) {
+                        if (v != null) setState(() => _condition = v);
+                      },
+                    ),
+                    const SizedBox(height: 24),
+
+                    FilledButton.icon(
+                      onPressed: _submitting ? null : () => _submit(userId),
+                      icon: _submitting
+                          ? const SizedBox.square(
+                              dimension: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.upload),
+                      label: Text(
+                        _submitting ? 'Mengunggah...' : 'Simpan Barang',
+                      ),
+                    ),
+                  ],
                 ),
-                keyboardType: TextInputType.number,
               ),
-              const SizedBox(height: 14),
-
-              // --- condition dropdown ---
-              DropdownButtonFormField<String>(
-                initialValue: _condition,
-                decoration: const InputDecoration(
-                  labelText: 'Kondisi',
-                  border: OutlineInputBorder(),
-                ),
-                items: _conditions
-                    .map((c) => DropdownMenuItem(value: c, child: Text(c)))
-                    .toList(),
-                onChanged: (v) {
-                  if (v != null) setState(() => _condition = v);
-                },
-              ),
-              const SizedBox(height: 24),
-
-              // --- submit button ---
-              FilledButton.icon(
-                onPressed: _submitting ? null : _submit,
-                icon: _submitting
-                    ? const SizedBox.square(
-                        dimension: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.upload),
-                label: Text(_submitting ? 'Mengunggah...' : 'Simpan Barang'),
-              ),
-            ],
-          ),
-        ),
-      ),
+            ),
     );
   }
 }
-
-// ---- private helper widgets ----
 
 enum _ImageSourceChoice { camera, gallery }
 

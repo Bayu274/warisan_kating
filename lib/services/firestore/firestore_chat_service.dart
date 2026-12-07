@@ -15,10 +15,6 @@ class FirestoreChatService implements ChatService {
   CollectionReference<Map<String, dynamic>> get _rooms =>
       _db.collection(AppConstants.chatsCollection);
 
-  // ---------------------------------------------------------------------------
-  // Room management
-  // ---------------------------------------------------------------------------
-
   @override
   Future<ChatRoom> getOrCreateRoom({
     required String userId,
@@ -26,20 +22,18 @@ class FirestoreChatService implements ChatService {
     required String itemId,
   }) async {
     try {
-      // Look for an existing room with both participants for this item.
       final snap = await _rooms
           .where('participants', arrayContains: userId)
-          .where('itemId', isEqualTo: itemId)
           .get();
 
       for (final doc in snap.docs) {
-        final participants = List<String>.from(doc.data()['participants'] as List);
-        if (participants.contains(peerId)) {
-          return ChatRoom.fromMap(doc.data());
+        final data = doc.data();
+        final participants = List<String>.from(data['participants'] as List);
+        if (data['itemId'] == itemId && participants.contains(peerId)) {
+          return ChatRoom.fromMap(data);
         }
       }
 
-      // None found — create a new room.
       final room = ChatRoom(
         id: _uuid.v4(),
         itemId: itemId,
@@ -54,20 +48,19 @@ class FirestoreChatService implements ChatService {
     }
   }
 
-  // ---------------------------------------------------------------------------
-  // Streams
-  // ---------------------------------------------------------------------------
-
   @override
   Stream<List<ChatRoom>> roomsStream(String userId) {
     return _rooms
         .where('participants', arrayContains: userId)
-        .orderBy('updatedAt', descending: true)
         .snapshots()
-        .map((s) => s.docs.map((d) => ChatRoom.fromMap(d.data())).toList())
+        .map((s) {
+          final rooms = s.docs.map((d) => ChatRoom.fromMap(d.data())).toList()
+            ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+          return rooms;
+        })
         .handleError((Object e) {
-      throw Exception('Chat rooms stream error: $e');
-    });
+          throw Exception('Chat rooms stream error: $e');
+        });
   }
 
   @override
@@ -79,13 +72,9 @@ class FirestoreChatService implements ChatService {
         .snapshots()
         .map((s) => s.docs.map((d) => ChatMessage.fromMap(d.data())).toList())
         .handleError((Object e) {
-      throw Exception('Messages stream error: $e');
-    });
+          throw Exception('Messages stream error: $e');
+        });
   }
-
-  // ---------------------------------------------------------------------------
-  // Send
-  // ---------------------------------------------------------------------------
 
   @override
   Future<void> sendMessage(String chatId, ChatMessage message) async {
@@ -95,14 +84,10 @@ class FirestoreChatService implements ChatService {
       );
 
       final batch = _db.batch();
-
-      // Write message to subcollection
       batch.set(
         _rooms.doc(chatId).collection('messages').doc(msgWithId.id),
         msgWithId.toMap(),
       );
-
-      // Update room metadata
       batch.update(_rooms.doc(chatId), {
         'lastMessage': msgWithId.text,
         'updatedAt': Timestamp.fromDate(msgWithId.timestamp),

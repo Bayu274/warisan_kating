@@ -11,9 +11,7 @@ class MockChatService implements ChatService {
 
   final Map<String, ChatRoom> _rooms = {};
   final Map<String, List<ChatMessage>> _messages = {};
-  final Map<String, StreamController<List<ChatMessage>>> _msgCtrls = {};
-  final StreamController<List<ChatRoom>> _roomCtrl =
-      StreamController<List<ChatRoom>>.broadcast();
+  final StreamController<void> _changes = StreamController<void>.broadcast();
 
   @override
   Future<ChatRoom> getOrCreateRoom({
@@ -36,26 +34,45 @@ class MockChatService implements ChatService {
       updatedAt: DateTime.now(),
     );
     _rooms[room.id] = room;
-    _roomCtrl.add(_rooms.values.toList());
+    _changes.add(null);
     return room;
   }
 
   @override
-  Stream<List<ChatRoom>> roomsStream(String userId) =>
-      _roomCtrl.stream.map((rooms) =>
-          rooms.where((r) => r.participants.contains(userId)).toList());
+  Stream<List<ChatRoom>> roomsStream(String userId) async* {
+    yield _roomsFor(userId);
+    await for (final _ in _changes.stream) {
+      yield _roomsFor(userId);
+    }
+  }
+
+  List<ChatRoom> _roomsFor(String userId) => _rooms.values
+      .where((r) => r.participants.contains(userId))
+      .toList()
+    ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
 
   @override
-  Stream<List<ChatMessage>> messagesStream(String chatId) {
-    _msgCtrls.putIfAbsent(
-        chatId, () => StreamController<List<ChatMessage>>.broadcast());
-    return _msgCtrls[chatId]!.stream;
+  Stream<List<ChatMessage>> messagesStream(String chatId) async* {
+    yield List.unmodifiable(_messages[chatId] ?? const []);
+    await for (final _ in _changes.stream) {
+      yield List.unmodifiable(_messages[chatId] ?? const []);
+    }
   }
 
   @override
   Future<void> sendMessage(String chatId, ChatMessage message) async {
     _messages.putIfAbsent(chatId, () => []);
-    _messages[chatId]!.add(message.copyWith(id: _uuid.v4()));
-    _msgCtrls[chatId]?.add(List.unmodifiable(_messages[chatId]!));
+    final saved = message.copyWith(
+      id: message.id.isEmpty ? _uuid.v4() : message.id,
+    );
+    _messages[chatId]!.add(saved);
+    final room = _rooms[chatId];
+    if (room != null) {
+      _rooms[chatId] = room.copyWith(
+        lastMessage: saved.text,
+        updatedAt: saved.timestamp,
+      );
+    }
+    _changes.add(null);
   }
 }

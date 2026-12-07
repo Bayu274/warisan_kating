@@ -31,4 +31,19 @@ class ChatRoom {
         lastMessage: map['lastMessage'] as String,
         updatedAt: (map['updatedAt'] as Timestamp).toDate(),
       );
+
+  ChatRoom copyWith({
+    String? id,
+    String? itemId,
+    List<String>? participants,
+    String? lastMessage,
+    DateTime? updatedAt,
+  }) =>
+      ChatRoom(
+        id: id ?? this.id,
+        itemId: itemId ?? this.itemId,
+        participants: participants ?? this.participants,
+        lastMessage: lastMessage ?? this.lastMessage,
+        updatedAt: updatedAt ?? this.updatedAt,
+      );
 }

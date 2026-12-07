@@ -1,0 +1,10 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Development/demo rules: demo mode does not use Firebase Auth.
+    // Harden to `request.auth != null` before real public release.
+    match /{allPaths=**} {
+      allow read, write: if true;
+    }
+  }
+}

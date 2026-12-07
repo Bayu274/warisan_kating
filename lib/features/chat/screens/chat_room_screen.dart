@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:warisan_kating/features/auth/providers/auth_provider.dart';
 import 'package:warisan_kating/services/chat_service.dart';
 import 'package:warisan_kating/shared/models/chat_message_model.dart';
 
@@ -21,11 +22,15 @@ class ChatRoomScreen extends StatefulWidget {
 class _ChatRoomScreenState extends State<ChatRoomScreen> {
   final _msgCtrl = TextEditingController();
   final _scrollCtrl = ScrollController();
-
-  // TODO: replace with auth user id
-  static const _currentUser = 'current-user';
+  late final Stream<List<ChatMessage>> _messagesStream;
 
   bool _sending = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _messagesStream = context.read<ChatService>().messagesStream(widget.chatId);
+  }
 
   @override
   void dispose() {
@@ -46,7 +51,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
     });
   }
 
-  Future<void> _send() async {
+  Future<void> _send(String currentUserId) async {
     final text = _msgCtrl.text.trim();
     if (text.isEmpty) return;
 
@@ -56,8 +61,8 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
     try {
       final message = ChatMessage(
         id: '',
-        senderId: _currentUser,
-        receiverId: '', // resolved by room participants
+        senderId: currentUserId,
+        receiverId: '',
         text: text,
         timestamp: DateTime.now(),
       );
@@ -74,15 +79,15 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final currentUserId = context.watch<AuthProvider>().currentUserId ?? '';
+
     return Scaffold(
       appBar: AppBar(title: Text(widget.peerName)),
       body: Column(
         children: [
-          // ---- message list ----
           Expanded(
             child: StreamBuilder<List<ChatMessage>>(
-              stream:
-                  context.read<ChatService>().messagesStream(widget.chatId),
+              stream: _messagesStream,
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting) {
                   return const Center(child: CircularProgressIndicator());
@@ -94,39 +99,34 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                   return const Center(child: Text('Mulai percakapan!'));
                 }
 
-                // Auto-scroll when new messages arrive
                 _scrollToBottom();
 
                 return ListView.builder(
                   controller: _scrollCtrl,
                   padding: const EdgeInsets.symmetric(
-                      horizontal: 12, vertical: 8),
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
                   itemCount: messages.length,
                   itemBuilder: (context, index) {
                     final msg = messages[index];
-                    final isMe = msg.senderId == _currentUser;
+                    final isMe = msg.senderId == currentUserId;
                     return _MessageBubble(message: msg, isMe: isMe);
                   },
                 );
               },
             ),
           ),
-
-          // ---- input bar ----
           _InputBar(
             controller: _msgCtrl,
             sending: _sending,
-            onSend: _send,
+            onSend: () => _send(currentUserId),
           ),
         ],
       ),
     );
   }
 }
-
-// ---------------------------------------------------------------------------
-// Private widgets
-// ---------------------------------------------------------------------------
 
 class _MessageBubble extends StatelessWidget {
   final ChatMessage message;
@@ -165,8 +165,9 @@ class _MessageBubble extends StatelessWidget {
             padding: const EdgeInsets.only(top: 2),
             child: Text(
               _fmtTime(message.timestamp),
-              style: theme.textTheme.labelSmall
-                  ?.copyWith(color: Colors.grey[500]),
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: Colors.grey[500],
+              ),
             ),
           ),
         ],
@@ -196,9 +197,7 @@ class _InputBar extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
         decoration: BoxDecoration(
           color: Theme.of(context).colorScheme.surface,
-          border: Border(
-            top: BorderSide(color: Colors.grey[300]!),
-          ),
+          border: Border(top: BorderSide(color: Colors.grey[300]!)),
         ),
         child: Row(
           children: [
