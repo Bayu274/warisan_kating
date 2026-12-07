@@ -17,6 +17,7 @@ import 'package:warisan_kating/services/image_picker_service_impl.dart';
 import 'package:warisan_kating/services/item_service.dart';
 import 'package:warisan_kating/services/user_service.dart';
 import 'package:warisan_kating/services/wishlist_service.dart';
+import 'package:warisan_kating/shared/widgets/sketchbook_widgets.dart';
 
 class WarisanKatingApp extends StatelessWidget {
   final AuthService? authService;
@@ -73,6 +74,9 @@ class WarisanKatingApp extends StatelessWidget {
         title: 'Warisan Kating',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light,
+        builder: (context, child) => SketchbookBackground(
+          child: child ?? const SizedBox.shrink(),
+        ),
         initialRoute: AppRouter.home,
         onGenerateRoute: AppRouter.onGenerateRoute,
       ),

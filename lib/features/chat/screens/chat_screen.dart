@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:warisan_kating/shared/widgets/sketchbook_widgets.dart';
 import 'package:provider/provider.dart';
 import 'package:warisan_kating/core/router/app_router.dart';
 import 'package:warisan_kating/features/auth/providers/auth_provider.dart';
@@ -53,7 +54,7 @@ class ChatScreen extends StatelessWidget {
 
                 return ListView.separated(
                   itemCount: rooms.length,
-                  separatorBuilder: (_, _) => const Divider(height: 1),
+                  separatorBuilder: (_, _) => const SketchDivider(height: 10, indent: 16, endIndent: 16),
                   itemBuilder: (context, index) {
                     final room = rooms[index];
                     final peerId = room.participants.firstWhere(
@@ -70,7 +71,26 @@ class ChatScreen extends StatelessWidget {
                             : 'M';
 
                         return ListTile(
-                          leading: CircleAvatar(child: Text(initial)),
+                          leading: SizedBox(
+                            width: 44,
+                            height: 44,
+                            child: SketchBox(
+                              color: SketchPalette.sageLight,
+                              radius: 24,
+                              strokeWidth: 1.4,
+                              seed: initial.codeUnitAt(0),
+                              hatch: false,
+                              padding: EdgeInsets.zero,
+                              child: Center(
+                                child: Text(
+                                  initial,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleMedium,
+                                ),
+                              ),
+                            ),
+                          ),
                           title: Text(peerName),
                           subtitle: Text(
                             room.lastMessage.isEmpty

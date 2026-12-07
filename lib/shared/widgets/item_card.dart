@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:warisan_kating/shared/models/item_model.dart';
 import 'package:warisan_kating/shared/widgets/app_image.dart';
+import 'package:warisan_kating/shared/widgets/sketchbook_widgets.dart';
 
-/// A single product card for the home grid.
+/// A product card shaped like a taped-in polaroid on a sketchbook page.
 class ItemCard extends StatelessWidget {
   final Item item;
   final VoidCallback? onTap;
@@ -36,13 +37,20 @@ class ItemCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final seed = item.id.hashCode & 0xFFFF;
+    final tilt = ((seed % 9) - 4) * 0.0045; // about +-1 degree
+    final tape = SketchPalette.tapes[seed % SketchPalette.tapes.length];
 
     return GestureDetector(
       onTap: onTap,
-      child: Card(
-        clipBehavior: Clip.antiAlias,
-        elevation: 1,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: SketchBox(
+        color: SketchPalette.paperLight,
+        radius: 8,
+        strokeWidth: 1.6,
+        seed: seed,
+        rotation: tilt,
+        tape: tape,
+        padding: const EdgeInsets.fromLTRB(8, 10, 8, 6),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -51,59 +59,75 @@ class ItemCard extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  Container(
-                    color: theme.colorScheme.surfaceContainerHighest,
-                    child: AppImage(
-                      url: item.imageUrl,
-                      placeholder: const _ImagePlaceholder(),
+                  // Photo "pasted" on the page.
+                  SketchBox(
+                    color: SketchPalette.paperShade,
+                    radius: 5,
+                    strokeWidth: 1.2,
+                    seed: seed + 3,
+                    shadow: false,
+                    padding: const EdgeInsets.all(3),
+                    child: ClipPath(
+                      clipper: const _RoughClipper(),
+                      child: AppImage(
+                        url: item.imageUrl,
+                        placeholder: const _ImagePlaceholder(),
+                      ),
                     ),
                   ),
                   if (item.category.isNotEmpty)
                     Positioned(
-                      left: 8,
-                      top: 8,
-                      child: Container(
-                        constraints: const BoxConstraints(maxWidth: 110),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 9,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.surface,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          item.category,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: theme.colorScheme.onSurface,
-                            fontWeight: FontWeight.w600,
+                      left: 2,
+                      top: 6,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 108),
+                        child: SketchBox(
+                          color: SketchPalette.stickyYellow,
+                          radius: 4,
+                          strokeWidth: 1.1,
+                          shadow: true,
+                          hatch: false,
+                          rotation: -0.05,
+                          seed: seed + 9,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 2,
+                          ),
+                          child: Text(
+                            item.category,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: SketchPalette.ink,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
                       ),
                     ),
                   if (onBookmarkTap != null)
                     Positioned(
-                      right: 6,
-                      top: 6,
-                      child: Material(
-                        color: theme.colorScheme.surface.withValues(alpha: 0.9),
-                        shape: const CircleBorder(),
-                        child: InkWell(
-                          customBorder: const CircleBorder(),
-                          onTap: onBookmarkTap,
-                          child: Padding(
-                            padding: const EdgeInsets.all(6),
-                            child: Icon(
-                              isBookmarked
-                                  ? Icons.bookmark_rounded
-                                  : Icons.bookmark_border_rounded,
-                              size: 18,
-                              color: isBookmarked
-                                  ? theme.colorScheme.primary
-                                  : theme.colorScheme.onSurfaceVariant,
-                            ),
+                      right: 2,
+                      top: 4,
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: onBookmarkTap,
+                        child: SketchBox(
+                          color: SketchPalette.paperLight,
+                          radius: 20,
+                          strokeWidth: 1.3,
+                          shadow: true,
+                          hatch: false,
+                          seed: seed + 5,
+                          padding: const EdgeInsets.all(5),
+                          child: Icon(
+                            isBookmarked
+                                ? Icons.bookmark_rounded
+                                : Icons.bookmark_border_rounded,
+                            size: 18,
+                            color: isBookmarked
+                                ? SketchPalette.terracotta
+                                : SketchPalette.ink,
                           ),
                         ),
                       ),
@@ -112,7 +136,7 @@ class ItemCard extends StatelessWidget {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+              padding: const EdgeInsets.fromLTRB(2, 8, 2, 2),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -120,17 +144,21 @@ class ItemCard extends StatelessWidget {
                     item.title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleSmall,
+                    style: theme.textTheme.titleSmall?.copyWith(fontSize: 17),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 1),
                   Text(
                     _priceLabel,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodyMedium?.copyWith(
+                      fontSize: 17,
                       fontWeight: FontWeight.w700,
-                      color: theme.colorScheme.primary,
+                      color: SketchPalette.sage,
                     ),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 1),
+                  const SketchDivider(height: 8),
                   Row(
                     children: [
                       Expanded(
@@ -138,16 +166,12 @@ class ItemCard extends StatelessWidget {
                           item.condition,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: Colors.grey[600],
-                          ),
+                          style: theme.textTheme.bodySmall?.copyWith(fontSize: 13),
                         ),
                       ),
                       Text(
                         _timeLabel,
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: Colors.grey[500],
-                        ),
+                        style: theme.textTheme.labelSmall?.copyWith(fontSize: 12),
                       ),
                     ],
                   ),
@@ -161,13 +185,29 @@ class ItemCard extends StatelessWidget {
   }
 }
 
+/// Clips the photo to a slightly irregular, hand-cut shape.
+class _RoughClipper extends CustomClipper<Path> {
+  const _RoughClipper();
+
+  @override
+  Path getClip(Size size) =>
+      Rough.blob(Offset.zero & size, seed: 17, radius: 3, jitter: 0.8);
+
+  @override
+  bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
+}
+
 class _ImagePlaceholder extends StatelessWidget {
   const _ImagePlaceholder();
 
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Icon(Icons.image_outlined, size: 48, color: Colors.grey[400]),
+      child: Icon(
+        Icons.image_outlined,
+        size: 42,
+        color: SketchPalette.inkSoft.withValues(alpha: 0.6),
+      ),
     );
   }
 }

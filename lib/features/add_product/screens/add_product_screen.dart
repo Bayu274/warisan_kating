@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:warisan_kating/shared/widgets/sketchbook_widgets.dart';
 import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
 import 'package:warisan_kating/core/constants/app_constants.dart';
@@ -191,8 +192,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
                       controller: _titleCtrl,
                       decoration: const InputDecoration(
                         labelText: 'Judul',
-                        border: OutlineInputBorder(),
-                      ),
+                                      ),
                       textInputAction: TextInputAction.next,
                       validator: (v) => (v == null || v.trim().isEmpty)
                           ? 'Judul wajib diisi'
@@ -204,8 +204,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
                       controller: _descCtrl,
                       decoration: const InputDecoration(
                         labelText: 'Deskripsi',
-                        border: OutlineInputBorder(),
-                      ),
+                                      ),
                       maxLines: 3,
                       textInputAction: TextInputAction.next,
                       validator: (v) => (v == null || v.trim().isEmpty)
@@ -232,7 +231,6 @@ class _AddProductScreenState extends State<AddProductScreen> {
                             hintText: 'Contoh: Buku, Elektronik, Pakaian',
                             helperText:
                                 'Pilih kategori atau tulis kategori baru',
-                            border: const OutlineInputBorder(),
                             suffixIcon: categories.isEmpty
                                 ? null
                                 : PopupMenuButton<String>(
@@ -266,8 +264,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
                         controller: _priceCtrl,
                         decoration: const InputDecoration(
                           labelText: 'Harga (Rp)',
-                          border: OutlineInputBorder(),
-                          prefixText: 'Rp ',
+                                            prefixText: 'Rp ',
                         ),
                         keyboardType: TextInputType.number,
                         validator: (v) {
@@ -286,8 +283,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
                       initialValue: _condition,
                       decoration: const InputDecoration(
                         labelText: 'Kondisi',
-                        border: OutlineInputBorder(),
-                      ),
+                                      ),
                       items: _conditions
                           .map((c) => DropdownMenuItem(value: c, child: Text(c)))
                           .toList(),
@@ -357,27 +353,43 @@ class _ImagePreview extends StatelessWidget {
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: onTap,
-      child: Container(
-        height: 200,
-        decoration: BoxDecoration(
-          color: Colors.grey[200],
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.grey[400]!),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: file != null
-            ? Image.file(file!, fit: BoxFit.cover, width: double.infinity)
-            : Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.add_a_photo, size: 48, color: Colors.grey[500]),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Tambah Foto',
-                    style: TextStyle(color: Colors.grey[600]),
+      child: SizedBox(
+        height: 210,
+        child: SketchBox(
+          color: SketchPalette.paperShade,
+          radius: 10,
+          strokeWidth: 1.7,
+          seed: 91,
+          tape: SketchPalette.tapePink,
+          padding: const EdgeInsets.all(6),
+          child: file != null
+              ? ClipRRect(
+                  borderRadius: BorderRadius.circular(6),
+                  child: Image.file(
+                    file!,
+                    fit: BoxFit.cover,
+                    width: double.infinity,
+                    height: double.infinity,
                   ),
-                ],
-              ),
+                )
+              : Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(
+                      Icons.add_a_photo_outlined,
+                      size: 46,
+                      color: SketchPalette.inkSoft,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Tempel foto di sini',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            color: SketchPalette.inkSoft,
+                          ),
+                    ),
+                  ],
+                ),
+        ),
       ),
     );
   }

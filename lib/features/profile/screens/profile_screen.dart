@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:warisan_kating/shared/widgets/sketchbook_widgets.dart';
 import 'package:provider/provider.dart';
 import 'package:warisan_kating/core/router/app_router.dart';
 import 'package:warisan_kating/features/auth/providers/auth_provider.dart';
@@ -181,35 +182,53 @@ class _SignedInProfileBody extends StatelessWidget {
               children: [
                 Stack(
                   children: [
-                    CircleAvatar(
-                      radius: 34,
-                      backgroundColor: colors.primaryContainer,
-                      backgroundImage: user.photoUrl.isNotEmpty
-                          ? appImageProvider(user.photoUrl)
-                          : null,
-                      child: user.photoUrl.isEmpty
-                          ? Text(
-                              user.name.isNotEmpty
-                                  ? user.name[0].toUpperCase()
-                                  : 'M',
-                              style: theme.textTheme.headlineSmall?.copyWith(
-                                color: colors.primary,
-                              ),
-                            )
-                          : null,
+                    SketchBox(
+                      color: SketchPalette.paperLight,
+                      radius: 40,
+                      strokeWidth: 1.7,
+                      seed: 71,
+                      hatch: false,
+                      padding: const EdgeInsets.all(4),
+                      child: CircleAvatar(
+                        radius: 31,
+                        backgroundColor: colors.primaryContainer,
+                        backgroundImage: user.photoUrl.isNotEmpty
+                            ? appImageProvider(user.photoUrl)
+                            : null,
+                        child: user.photoUrl.isEmpty
+                            ? Text(
+                                user.name.isNotEmpty
+                                    ? user.name[0].toUpperCase()
+                                    : 'M',
+                                style: theme.textTheme.headlineSmall?.copyWith(
+                                  color: colors.primary,
+                                ),
+                              )
+                            : null,
+                      ),
                     ),
                     Positioned(
                       right: 0,
                       bottom: 0,
                       child: InkWell(
                         onTap: () => _changeAvatar(context),
-                        child: CircleAvatar(
-                          radius: 13,
-                          backgroundColor: colors.primary,
-                          child: const Icon(
-                            Icons.camera_alt_rounded,
-                            size: 14,
-                            color: Colors.white,
+                        child: SizedBox(
+                          width: 28,
+                          height: 28,
+                          child: SketchBox(
+                            color: SketchPalette.sage,
+                            radius: 16,
+                            strokeWidth: 1.3,
+                            seed: 72,
+                            hatch: false,
+                            padding: EdgeInsets.zero,
+                            child: const Center(
+                              child: Icon(
+                                Icons.camera_alt_rounded,
+                                size: 14,
+                                color: SketchPalette.paperLight,
+                              ),
+                            ),
                           ),
                         ),
                       ),
@@ -232,23 +251,7 @@ class _SignedInProfileBody extends StatelessWidget {
                           ),
                           if (isDemo) ...[
                             const SizedBox(width: 6),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 2,
-                              ),
-                              decoration: BoxDecoration(
-                                color: colors.secondary.withValues(alpha: 0.25),
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: const Text(
-                                'Demo',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
+                            const SketchSticker(label: 'Demo'),
                           ],
                         ],
                       ),
@@ -283,7 +286,7 @@ class _SignedInProfileBody extends StatelessWidget {
                 onTap: () =>
                     Navigator.pushNamed(context, AppRouter.barterRequests),
               ),
-              const Divider(height: 1),
+              const SketchDivider(height: 8, indent: 14, endIndent: 14),
               ListTile(
                 leading: Icon(Icons.bookmark_outline, color: colors.primary),
                 title: const Text('Wishlist & Pantau Kata Kunci'),
@@ -295,7 +298,13 @@ class _SignedInProfileBody extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 20),
-        Text('Barang Saya', style: theme.textTheme.titleMedium),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: SketchHeading(
+            'Barang Saya',
+            style: theme.textTheme.headlineSmall,
+          ),
+        ),
         const SizedBox(height: 10),
         StreamBuilder<List<Item>>(
           stream: itemService.itemsStream(),
@@ -326,15 +335,23 @@ class _SignedInProfileBody extends StatelessWidget {
               children: myItems
                   .map(
                     (item) => Card(
-                      margin: const EdgeInsets.only(bottom: 10),
+                      margin: const EdgeInsets.only(bottom: 16, right: 4),
                       child: ListTile(
-                        leading: ClipRRect(
-                          borderRadius: BorderRadius.circular(8),
-                          child: SizedBox.square(
-                            dimension: 48,
-                            child: AppImage(
-                              url: item.imageUrl,
-                              placeholder: const Icon(Icons.image_outlined),
+                        leading: SketchBox(
+                          color: SketchPalette.paperShade,
+                          radius: 6,
+                          strokeWidth: 1.2,
+                          shadow: false,
+                          seed: item.id.hashCode & 0xFFFF,
+                          padding: const EdgeInsets.all(2),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(4),
+                            child: SizedBox.square(
+                              dimension: 44,
+                              child: AppImage(
+                                url: item.imageUrl,
+                                placeholder: const Icon(Icons.image_outlined),
+                              ),
                             ),
                           ),
                         ),

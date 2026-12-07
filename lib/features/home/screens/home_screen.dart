@@ -11,6 +11,7 @@ import 'package:warisan_kating/shared/widgets/empty_state_widget.dart';
 import 'package:warisan_kating/shared/widgets/error_state_widget.dart';
 import 'package:warisan_kating/shared/widgets/item_card.dart';
 import 'package:warisan_kating/shared/widgets/search_bar_widget.dart';
+import 'package:warisan_kating/shared/widgets/sketchbook_widgets.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -137,15 +138,26 @@ class _HomeScreenState extends State<HomeScreen> {
                                 ? AppRouter.login
                                 : AppRouter.barterRequests,
                           ),
-                          icon: CircleAvatar(
-                            radius: 16,
-                            backgroundColor: colors.primaryContainer,
-                            child: Icon(
-                              userId == null
-                                  ? Icons.person_outline_rounded
-                                  : Icons.swap_horiz_rounded,
-                              size: 18,
-                              color: colors.primary,
+                          icon: SizedBox(
+                            width: 38,
+                            height: 38,
+                            child: SketchBox(
+                              color: SketchPalette.sageLight,
+                              borderColor: SketchPalette.ink,
+                              radius: 20,
+                              strokeWidth: 1.4,
+                              seed: 41,
+                              hatch: false,
+                              padding: EdgeInsets.zero,
+                              child: Center(
+                                child: Icon(
+                                  userId == null
+                                      ? Icons.person_outline_rounded
+                                      : Icons.swap_horiz_rounded,
+                                  size: 20,
+                                  color: SketchPalette.ink,
+                                ),
+                              ),
                             ),
                           ),
                         ),
@@ -165,7 +177,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                         ),
                         SizedBox(
-                          height: 44,
+                          height: 52,
                           child: StreamBuilder<List<String>>(
                             stream: _categoriesStream,
                             builder: (context, categorySnapshot) {
@@ -193,9 +205,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 });
                               }
                               return ListView.separated(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                ),
+                                padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
                                 scrollDirection: Axis.horizontal,
                                 itemCount: categories.length + 1,
                                 separatorBuilder: (context, index) =>
@@ -212,24 +222,16 @@ class _HomeScreenState extends State<HomeScreen> {
                                     onSelected: (_) => setState(
                                       () => _selectedCategory = category,
                                     ),
-                                    labelStyle: TextStyle(
-                                      color: selected
-                                          ? colors.onPrimary
-                                          : colors.onSurface,
-                                      fontWeight: selected
-                                          ? FontWeight.w600
-                                          : FontWeight.w500,
-                                    ),
+                                    labelStyle: Theme.of(context)
+                                        .textTheme
+                                        .labelLarge
+                                        ?.copyWith(
+                                          color: selected
+                                              ? SketchPalette.paperLight
+                                              : SketchPalette.ink,
+                                        ),
                                     selectedColor: colors.primary,
-                                    backgroundColor: colors.surface,
-                                    side: BorderSide(
-                                      color: selected
-                                          ? colors.primary
-                                          : colors.outlineVariant,
-                                    ),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(12),
-                                    ),
+                                    backgroundColor: SketchPalette.paperLight,
                                   );
                                 },
                               );
@@ -237,19 +239,20 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                         ),
                         Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 22, 16, 12),
+                          padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
                           child: Row(
                             children: [
                               Expanded(
-                                child: Text(
-                                  _selectedCategory == null
-                                      ? 'Barang pilihan'
-                                      : _selectedCategory!,
-                                  style: Theme.of(context).textTheme.titleLarge
-                                      ?.copyWith(
-                                        fontWeight: FontWeight.w700,
-                                        letterSpacing: -0.3,
-                                      ),
+                                child: Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: SketchHeading(
+                                    _selectedCategory == null
+                                        ? 'Barang pilihan'
+                                        : _selectedCategory!,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .headlineSmall,
+                                  ),
                                 ),
                               ),
                               if (_query.isNotEmpty)
@@ -313,18 +316,18 @@ class _HomeScreenState extends State<HomeScreen> {
                                       : 2;
                                   return GridView.builder(
                                     padding: const EdgeInsets.fromLTRB(
-                                      16,
-                                      0,
-                                      16,
-                                      24,
+                                      18,
+                                      10,
+                                      20,
+                                      28,
                                     ),
                                     keyboardDismissBehavior:
                                         ScrollViewKeyboardDismissBehavior.onDrag,
                                     gridDelegate:
                                         SliverGridDelegateWithFixedCrossAxisCount(
                                           crossAxisCount: columns,
-                                          mainAxisSpacing: 14,
-                                          crossAxisSpacing: 12,
+                                          mainAxisSpacing: 18,
+                                          crossAxisSpacing: 16,
                                           childAspectRatio:
                                               width < 360 ? 0.60 : 0.64,
                                         ),
