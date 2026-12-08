@@ -252,9 +252,15 @@ class _HomeScreenState extends State<HomeScreen> {
                                       ),
                                 ),
                               ),
-                              if (_query.isNotEmpty)
+                              if (_query.isNotEmpty || _selectedCategory != null)
                                 Text(
-                                  'Hasil pencarian',
+                                  '${_filterItems(allItems).length} barang',
+                                  style: Theme.of(context).textTheme.bodySmall
+                                      ?.copyWith(color: colors.onSurfaceVariant),
+                                )
+                              else if (allItems.isNotEmpty)
+                                Text(
+                                  '${allItems.length} barang',
                                   style: Theme.of(context).textTheme.bodySmall
                                       ?.copyWith(color: colors.onSurfaceVariant),
                                 ),
@@ -295,11 +301,19 @@ class _HomeScreenState extends State<HomeScreen> {
 
                               final items = _filterItems(allItems);
                               if (items.isEmpty) {
-                                return const EmptyStateWidget(
+                                return EmptyStateWidget(
                                   icon: Icons.search_off_rounded,
                                   title: 'Barang tidak ditemukan',
                                   subtitle:
                                       'Coba kata kunci atau kategori lain.',
+                                  actionLabel: 'Reset Filter',
+                                  onAction: () {
+                                    _searchController.clear();
+                                    setState(() {
+                                      _query = '';
+                                      _selectedCategory = null;
+                                    });
+                                  },
                                 );
                               }
 

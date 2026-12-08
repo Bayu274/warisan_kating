@@ -24,6 +24,12 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
   final _scrollCtrl = ScrollController();
   late final Stream<List<ChatMessage>> _messagesStream;
 
+  static const List<String> _quickReplies = [
+    'Barang masih ada?',
+    'Bisa COD di kampus?',
+    'Boleh nego?',
+  ];
+
   bool _sending = false;
 
   @override
@@ -96,7 +102,36 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                 final messages = snapshot.data ?? [];
 
                 if (messages.isEmpty) {
-                  return const Center(child: Text('Mulai percakapan!'));
+                  return Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Text('Mulai percakapan atau pilih pesan cepat:'),
+                          const SizedBox(height: 12),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            alignment: WrapAlignment.center,
+                            children: _quickReplies
+                                .map(
+                                  (reply) => ActionChip(
+                                    label: Text(reply),
+                                    onPressed: _sending
+                                        ? null
+                                        : () {
+                                            _msgCtrl.text = reply;
+                                            _send(currentUserId);
+                                          },
+                                  ),
+                                )
+                                .toList(),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
                 }
 
                 _scrollToBottom();

@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:warisan_kating/core/utils/formatters.dart';
 import 'package:warisan_kating/services/mock/mock_auth_service.dart';
 import 'package:warisan_kating/services/mock/mock_barter_service.dart';
 import 'package:warisan_kating/services/mock/mock_chat_service.dart';
@@ -187,6 +188,32 @@ void main() {
       final messages = await chat.messagesStream(r1.id).first;
       expect(messages.length, 1);
       expect(messages.first.text, 'Masih ada kak?');
+    });
+  });
+
+  group('Formatters', () {
+    test('formatRupiah formats Indonesian thousands and free/barter labels', () {
+      expect(formatRupiah(75000), 'Rp 75.000');
+      expect(formatRupiah(1500000), 'Rp 1.500.000');
+      expect(formatRupiah(0, listingType: 'Gratis'), 'Gratis');
+      expect(formatRupiah(0), 'Barter / Gratis');
+    });
+
+    test('formatRelativeTime formats minutes, hours, and fallback dates', () {
+      final now = DateTime(2026, 12, 7, 15, 0);
+      expect(formatRelativeTime(now, now: now), 'Baru saja');
+      expect(
+        formatRelativeTime(now.subtract(const Duration(minutes: 12)), now: now),
+        '12 mnt lalu',
+      );
+      expect(
+        formatRelativeTime(now.subtract(const Duration(hours: 3)), now: now),
+        '3 jam lalu',
+      );
+      expect(
+        formatRelativeTime(DateTime(2026, 11, 1, 10, 0), now: now),
+        '1/11/2026',
+      );
     });
   });
 }

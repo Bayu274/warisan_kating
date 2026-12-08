@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:warisan_kating/core/utils/formatters.dart';
 import 'package:warisan_kating/shared/models/item_model.dart';
 import 'package:warisan_kating/shared/widgets/app_image.dart';
 
@@ -16,22 +17,6 @@ class ItemCard extends StatelessWidget {
     this.isBookmarked = false,
     this.onBookmarkTap,
   });
-
-  String get _priceLabel {
-    if (item.price <= 0) {
-      return item.listingType == 'Jual' ? 'Barter / Gratis' : item.listingType;
-    }
-    return 'Rp ${item.price.toStringAsFixed(0)}';
-  }
-
-  String get _timeLabel {
-    final diff = DateTime.now().difference(item.timestamp);
-    if (diff.inMinutes < 1) return 'Baru saja';
-    if (diff.inMinutes < 60) return '${diff.inMinutes} mnt lalu';
-    if (diff.inHours < 24) return '${diff.inHours} jam lalu';
-    if (diff.inDays < 7) return '${diff.inDays} hr lalu';
-    return '${item.timestamp.day}/${item.timestamp.month}/${item.timestamp.year}';
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -124,7 +109,7 @@ class ItemCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    _priceLabel,
+                    formatRupiah(item.price, listingType: item.listingType),
                     style: theme.textTheme.bodyMedium?.copyWith(
                       fontWeight: FontWeight.w700,
                       color: theme.colorScheme.primary,
@@ -144,7 +129,7 @@ class ItemCard extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        _timeLabel,
+                        formatRelativeTime(item.timestamp),
                         style: theme.textTheme.labelSmall?.copyWith(
                           color: Colors.grey[500],
                         ),

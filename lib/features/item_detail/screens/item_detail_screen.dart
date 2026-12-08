@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
 import 'package:warisan_kating/core/router/app_router.dart';
+import 'package:warisan_kating/core/utils/formatters.dart';
 import 'package:warisan_kating/features/auth/providers/auth_provider.dart';
 import 'package:warisan_kating/services/barter_service.dart';
 import 'package:warisan_kating/services/chat_service.dart';
@@ -19,13 +20,6 @@ class ItemDetailScreen extends StatelessWidget {
   final Item item;
 
   const ItemDetailScreen({super.key, required this.item});
-
-  String get _priceLabel {
-    if (item.price <= 0) {
-      return item.listingType == 'Jual' ? 'Barter / Gratis' : item.listingType;
-    }
-    return 'Rp ${item.price.toStringAsFixed(0)}';
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -87,7 +81,7 @@ class ItemDetailScreen extends StatelessWidget {
                   Text(item.title, style: theme.textTheme.headlineSmall),
                   const SizedBox(height: 8),
                   Text(
-                    _priceLabel,
+                    formatRupiah(item.price, listingType: item.listingType),
                     style: theme.textTheme.titleLarge?.copyWith(
                       color: theme.colorScheme.primary,
                       fontWeight: FontWeight.w700,
@@ -129,7 +123,10 @@ class ItemDetailScreen extends StatelessWidget {
                     },
                   ),
                   const SizedBox(height: 6),
-                  _infoChip(Icons.access_time, _fmtDate(item.timestamp)),
+                  _infoChip(
+                    Icons.access_time,
+                    'Diunggah ${formatRelativeTime(item.timestamp)}',
+                  ),
                   const SizedBox(height: 16),
                   const Divider(),
                   const SizedBox(height: 8),
@@ -340,6 +337,4 @@ class ItemDetailScreen extends StatelessWidget {
           ),
         ],
       );
-
-  String _fmtDate(DateTime dt) => '${dt.day}/${dt.month}/${dt.year}';
 }
