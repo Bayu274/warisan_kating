@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:warisan_kating/shared/widgets/sketchbook_widgets.dart';
 import 'package:provider/provider.dart';
 import 'package:warisan_kating/features/auth/providers/auth_provider.dart';
 import 'package:warisan_kating/services/chat_service.dart';
@@ -173,35 +174,35 @@ class _MessageBubble extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final align = isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start;
-    final color = isMe
-        ? theme.colorScheme.primaryContainer
-        : theme.colorScheme.surfaceContainerHighest;
-    final radius = BorderRadius.only(
-      topLeft: const Radius.circular(12),
-      topRight: const Radius.circular(12),
-      bottomLeft: Radius.circular(isMe ? 12 : 0),
-      bottomRight: Radius.circular(isMe ? 0 : 12),
-    );
+    final color = isMe ? SketchPalette.sageLight : SketchPalette.paperLight;
+    final seed = message.text.length * 7 + message.timestamp.minute;
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
       child: Column(
         crossAxisAlignment: align,
         children: [
-          Container(
+          ConstrainedBox(
             constraints: BoxConstraints(
               maxWidth: MediaQuery.of(context).size.width * 0.75,
             ),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            decoration: BoxDecoration(color: color, borderRadius: radius),
-            child: Text(message.text, style: theme.textTheme.bodyMedium),
+            child: SketchBox(
+              color: color,
+              radius: 12,
+              strokeWidth: 1.4,
+              seed: seed,
+              hatch: false,
+              rotation: isMe ? 0.006 : -0.006,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+              child: Text(message.text, style: theme.textTheme.bodyMedium),
+            ),
           ),
           Padding(
             padding: const EdgeInsets.only(top: 2),
             child: Text(
               _fmtTime(message.timestamp),
               style: theme.textTheme.labelSmall?.copyWith(
-                color: Colors.grey[500],
+                color: SketchPalette.inkSoft,
               ),
             ),
           ),
@@ -228,13 +229,10 @@ class _InputBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SafeArea(
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surface,
-          border: Border(top: BorderSide(color: Colors.grey[300]!)),
-        ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 6, 14, 10),
         child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Expanded(
               child: TextField(
@@ -243,18 +241,40 @@ class _InputBar extends StatelessWidget {
                 onSubmitted: (_) => onSend(),
                 decoration: const InputDecoration(
                   hintText: 'Ketik pesan...',
-                  border: InputBorder.none,
                 ),
               ),
             ),
-            IconButton.filled(
-              onPressed: sending ? null : onSend,
-              icon: sending
-                  ? const SizedBox.square(
-                      dimension: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.send, size: 20),
+            const SizedBox(width: 10),
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: sending ? null : onSend,
+              child: SizedBox(
+                width: 50,
+                height: 50,
+                child: SketchBox(
+                  color: SketchPalette.sage,
+                  radius: 26,
+                  strokeWidth: 1.6,
+                  seed: 61,
+                  hatch: false,
+                  padding: EdgeInsets.zero,
+                  child: Center(
+                    child: sending
+                        ? const SizedBox.square(
+                            dimension: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: SketchPalette.paperLight,
+                            ),
+                          )
+                        : const Icon(
+                            Icons.send_rounded,
+                            size: 22,
+                            color: SketchPalette.paperLight,
+                          ),
+                  ),
+                ),
+              ),
             ),
           ],
         ),

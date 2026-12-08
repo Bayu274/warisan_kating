@@ -1,62 +1,45 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:warisan_kating/shared/widgets/sketchbook_widgets.dart';
 
-/// ═══════════════════════════════════════════════════════════════════════════
-/// Warisan Kating — Global Design System (AppTheme)
-/// ═══════════════════════════════════════════════════════════════════════════
-///
-/// Palette  : Indigo/Teal primary, Amber accent, Light Grey scaffold background
-/// Typography: GoogleFonts.poppinsTextTheme() with Inter body styling
-/// Shapes    : CardTheme (elev: 2, r: 12), ElevatedButtonTheme (h: 48, r: 12),
-///             InputDecorationTheme (filled: true, OutlineInputBorder r: 12)
-/// ═══════════════════════════════════════════════════════════════════════════
+/// Global Hand-drawn Sketchbook design system for Warisan Kating.
 class AppTheme {
   AppTheme._();
 
-  // ──────────────────────────── Color Palette ────────────────────────────
-  // Primary (Indigo / Teal)
-  static const Color primary = Color(0xFF3F51B5); // Indigo
-  static const Color primaryDark = Color(0xFF303F9F);
-  static const Color primaryLight = Color(0xFFC5CAE9);
-  static const Color tealAccent = Color(0xFF009688); // Modern Teal accent
+  static const Color primary = SketchPalette.sage;
+  static const Color primaryDark = Color(0xFF556149);
+  static const Color primaryLight = SketchPalette.sageLight;
+  static const Color secondary = SketchPalette.terracotta;
+  static const Color scaffoldBg = SketchPalette.paper;
+  static const Color surfaceColor = SketchPalette.paperLight;
+  static const Color textPrimary = SketchPalette.ink;
+  static const Color textSecondary = SketchPalette.inkSoft;
+  static const Color dividerColor = Color(0xFFCDBFA6);
+  static const Color error = Color(0xFFB65E50);
+  static const Color success = Color(0xFF667A59);
 
-  // Secondary / Accent (Amber)
-  static const Color secondary = Color(0xFFFFC107); // Amber
-  static const Color secondaryDark = Color(0xFFFFA000);
+  static final BorderRadius borderRadius12 = BorderRadius.circular(11);
 
-  // Backgrounds & Surfaces (Light Grey)
-  static const Color scaffoldBg = Color(0xFFF5F5F5); // Light grey background
-  static const Color surfaceColor = Colors.white;
-
-  // Neutrals & Text
-  static const Color textPrimary = Color(0xFF212121);
-  static const Color textSecondary = Color(0xFF757575);
-  static const Color dividerColor = Color(0xFFE0E0E0);
-  static const Color disabledColor = Color(0xFFBDBDBD);
-
-  // Semantic
-  static const Color error = Color(0xFFE53935);
-  static const Color success = Color(0xFF43A047);
-
-  // ──────────────────────────── Shapes & Radii ───────────────────────────
-  static const double borderRadiusValue = 12.0;
-  static final BorderRadius borderRadius12 = BorderRadius.circular(borderRadiusValue);
-
-  // ──────────────────────────── Color Scheme ────────────────────────────
   static final ColorScheme _colorScheme = ColorScheme.fromSeed(
     seedColor: primary,
+    brightness: Brightness.light,
+  ).copyWith(
     primary: primary,
-    onPrimary: Colors.white,
+    onPrimary: surfaceColor,
+    primaryContainer: primaryLight,
+    onPrimaryContainer: primaryDark,
     secondary: secondary,
-    onSecondary: textPrimary,
-    tertiary: tealAccent,
-    error: error,
+    onSecondary: surfaceColor,
+    tertiary: SketchPalette.mustard,
     surface: surfaceColor,
     onSurface: textPrimary,
-    brightness: Brightness.light,
+    surfaceContainerHighest: SketchPalette.paperShade,
+    outline: SketchPalette.line,
+    outlineVariant: dividerColor,
+    error: error,
+    onError: Colors.white,
   );
 
-  // ──────────────────────────── ThemeData ────────────────────────────────
   static ThemeData get light {
     final base = ThemeData(
       useMaterial3: true,
@@ -64,160 +47,311 @@ class AppTheme {
       brightness: Brightness.light,
     );
 
-    // Poppins text theme with customized text styles
-    final poppinsTheme = GoogleFonts.poppinsTextTheme(base.textTheme);
-    final textTheme = poppinsTheme.copyWith(
-      bodyLarge: GoogleFonts.inter(
+    final handText = GoogleFonts.patrickHandTextTheme(base.textTheme);
+    final textTheme = handText.copyWith(
+      displayLarge: GoogleFonts.caveat(
+        fontSize: 44,
+        fontWeight: FontWeight.w700,
+        color: textPrimary,
+      ),
+      displayMedium: GoogleFonts.caveat(
+        fontSize: 38,
+        fontWeight: FontWeight.w700,
+        color: textPrimary,
+      ),
+      displaySmall: GoogleFonts.caveat(
+        fontSize: 34,
+        fontWeight: FontWeight.w700,
+        color: textPrimary,
+      ),
+      headlineLarge: GoogleFonts.caveat(
+        fontSize: 32,
+        fontWeight: FontWeight.w700,
+        color: textPrimary,
+      ),
+      headlineMedium: GoogleFonts.caveat(
+        fontSize: 29,
+        fontWeight: FontWeight.w700,
+        color: textPrimary,
+      ),
+      headlineSmall: GoogleFonts.caveat(
+        fontSize: 26,
+        fontWeight: FontWeight.w700,
+        color: textPrimary,
+      ),
+      titleLarge: GoogleFonts.patrickHand(
+        fontSize: 22,
+        fontWeight: FontWeight.w700,
+        color: textPrimary,
+      ),
+      titleMedium: GoogleFonts.patrickHand(
+        fontSize: 19,
+        fontWeight: FontWeight.w700,
+        color: textPrimary,
+      ),
+      titleSmall: GoogleFonts.patrickHand(
         fontSize: 16,
-        fontWeight: FontWeight.w400,
+        fontWeight: FontWeight.w700,
         color: textPrimary,
       ),
-      bodyMedium: GoogleFonts.inter(
-        fontSize: 14,
-        fontWeight: FontWeight.w400,
+      bodyLarge: GoogleFonts.patrickHand(
+        fontSize: 17,
         color: textPrimary,
       ),
-      bodySmall: GoogleFonts.inter(
-        fontSize: 12,
-        fontWeight: FontWeight.w400,
+      bodyMedium: GoogleFonts.patrickHand(
+        fontSize: 15,
+        color: textPrimary,
+      ),
+      bodySmall: GoogleFonts.patrickHand(
+        fontSize: 13,
         color: textSecondary,
       ),
-      labelLarge: GoogleFonts.poppins(
-        fontSize: 14,
-        fontWeight: FontWeight.w600,
-      ),
-      titleMedium: GoogleFonts.poppins(
+      labelLarge: GoogleFonts.patrickHand(
         fontSize: 16,
-        fontWeight: FontWeight.w600,
+        fontWeight: FontWeight.w700,
         color: textPrimary,
       ),
-      titleSmall: GoogleFonts.poppins(
+      labelMedium: GoogleFonts.patrickHand(
         fontSize: 14,
         fontWeight: FontWeight.w600,
         color: textPrimary,
       ),
+      labelSmall: GoogleFonts.patrickHand(
+        fontSize: 12,
+        color: textSecondary,
+      ),
+    );
+
+    const inkSide = BorderSide(color: SketchPalette.ink, width: 1.6);
+    const buttonShape = SketchOutlineBorder(
+      side: inkSide,
+      radius: 10,
+      shadow: true,
+      hatch: false,
     );
 
     return base.copyWith(
       textTheme: textTheme,
-      scaffoldBackgroundColor: scaffoldBg,
-
-      // ── AppBarTheme ──
+      primaryColor: primary,
+      scaffoldBackgroundColor: Colors.transparent,
+      canvasColor: surfaceColor,
+      splashColor: primary.withValues(alpha: 0.10),
+      highlightColor: primary.withValues(alpha: 0.06),
       appBarTheme: AppBarTheme(
-        centerTitle: true,
+        centerTitle: false,
         elevation: 0,
-        scrolledUnderElevation: 1,
-        backgroundColor: surfaceColor,
+        scrolledUnderElevation: 0,
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
         foregroundColor: textPrimary,
-        titleTextStyle: GoogleFonts.poppins(
-          fontSize: 18,
-          fontWeight: FontWeight.w600,
+        shape: const SketchBottomLineBorder(),
+        titleTextStyle: GoogleFonts.patrickHand(
+          fontSize: 24,
+          fontWeight: FontWeight.w700,
           color: textPrimary,
         ),
+        iconTheme: const IconThemeData(color: textPrimary, size: 24),
       ),
-
-      // ── CardTheme (elevation: 2, borderRadius: 12) ──
-      cardTheme: CardThemeData(
-        elevation: 2,
-        shadowColor: Colors.black.withValues(alpha: 0.08),
-        shape: RoundedRectangleBorder(borderRadius: borderRadius12),
-        surfaceTintColor: Colors.transparent,
+      cardTheme: const CardThemeData(
+        elevation: 0,
         color: surfaceColor,
+        surfaceTintColor: Colors.transparent,
+        shadowColor: Colors.transparent,
+        shape: SketchOutlineBorder(
+          side: BorderSide(color: SketchPalette.ink, width: 1.5),
+          radius: 10,
+          shadow: true,
+          hatch: true,
+        ),
         margin: EdgeInsets.zero,
       ),
-
-      // ── ElevatedButtonTheme (borderRadius: 12, min height: 48) ──
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: primary,
-          foregroundColor: Colors.white,
-          elevation: 2,
+          foregroundColor: surfaceColor,
+          elevation: 0,
+          shadowColor: Colors.transparent,
           minimumSize: const Size(double.infinity, 48),
-          shape: RoundedRectangleBorder(borderRadius: borderRadius12),
-          textStyle: GoogleFonts.poppins(
-            fontSize: 15,
-            fontWeight: FontWeight.w600,
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+          shape: buttonShape,
+          textStyle: GoogleFonts.patrickHand(
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
           ),
         ),
       ),
-
-      // ── FilledButtonTheme ──
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           backgroundColor: primary,
-          foregroundColor: Colors.white,
+          foregroundColor: surfaceColor,
+          disabledBackgroundColor: SketchPalette.paperShade,
+          disabledForegroundColor: textSecondary,
           minimumSize: const Size(double.infinity, 48),
-          shape: RoundedRectangleBorder(borderRadius: borderRadius12),
-          textStyle: GoogleFonts.poppins(
-            fontSize: 15,
-            fontWeight: FontWeight.w600,
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+          shape: buttonShape,
+          textStyle: GoogleFonts.patrickHand(
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
           ),
         ),
       ),
-
-      // ── OutlinedButtonTheme ──
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
+          foregroundColor: textPrimary,
+          backgroundColor: SketchPalette.paperLight,
           minimumSize: const Size(double.infinity, 48),
-          shape: RoundedRectangleBorder(borderRadius: borderRadius12),
-          side: const BorderSide(color: primary, width: 1.5),
-          textStyle: GoogleFonts.poppins(
-            fontSize: 15,
-            fontWeight: FontWeight.w600,
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+          side: inkSide,
+          shape: buttonShape,
+          textStyle: GoogleFonts.patrickHand(
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
           ),
         ),
       ),
-
-      // ── InputDecorationTheme (filled: true, border: OutlineInputBorder r: 12) ──
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: primaryDark,
+          textStyle: GoogleFonts.patrickHand(
+            fontSize: 17,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+      iconButtonTheme: IconButtonThemeData(
+        style: IconButton.styleFrom(foregroundColor: textPrimary),
+      ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: const Color(0xFFF0F0F0),
+        fillColor: const Color(0xFFFFFDF7),
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        border: OutlineInputBorder(
-          borderRadius: borderRadius12,
-          borderSide: const BorderSide(color: dividerColor),
+        border: const SketchInputBorder(
+          borderSide: BorderSide(color: SketchPalette.ink, width: 1.4),
         ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: borderRadius12,
-          borderSide: const BorderSide(color: dividerColor),
+        enabledBorder: const SketchInputBorder(
+          borderSide: BorderSide(color: SketchPalette.ink, width: 1.4),
         ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: borderRadius12,
-          borderSide: const BorderSide(color: primary, width: 2),
+        focusedBorder: const SketchInputBorder(
+          borderSide: BorderSide(color: primary, width: 2.2),
         ),
-        errorBorder: OutlineInputBorder(
-          borderRadius: borderRadius12,
-          borderSide: const BorderSide(color: error),
+        errorBorder: const SketchInputBorder(
+          borderSide: BorderSide(color: error, width: 1.6),
         ),
-        focusedErrorBorder: OutlineInputBorder(
-          borderRadius: borderRadius12,
-          borderSide: const BorderSide(color: error, width: 2),
+        focusedErrorBorder: const SketchInputBorder(
+          borderSide: BorderSide(color: error, width: 2.2),
         ),
-        labelStyle: GoogleFonts.inter(color: textSecondary, fontSize: 14),
-        hintStyle: GoogleFonts.inter(color: disabledColor, fontSize: 14),
+        disabledBorder: SketchInputBorder(
+          borderSide: BorderSide(
+            color: SketchPalette.line.withValues(alpha: 0.6),
+            width: 1.2,
+          ),
+        ),
+        labelStyle: GoogleFonts.patrickHand(color: textSecondary, fontSize: 17),
+        hintStyle: GoogleFonts.patrickHand(
+          color: textSecondary.withValues(alpha: 0.7),
+          fontSize: 16,
+        ),
       ),
-
-      // ── BottomNavigationBarTheme ──
+      chipTheme: ChipThemeData(
+        backgroundColor: SketchPalette.paperLight,
+        selectedColor: primary,
+        secondarySelectedColor: primaryLight,
+        disabledColor: SketchPalette.paperShade,
+        labelStyle: GoogleFonts.patrickHand(
+          color: textPrimary,
+          fontSize: 16,
+        ),
+        secondaryLabelStyle: GoogleFonts.patrickHand(
+          color: primaryDark,
+          fontSize: 16,
+          fontWeight: FontWeight.w700,
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+        side: const BorderSide(color: SketchPalette.ink, width: 1.3),
+        shape: const SketchOutlineBorder(
+          side: BorderSide(color: SketchPalette.ink, width: 1.3),
+          radius: 9,
+          shadow: true,
+          hatch: false,
+        ),
+        showCheckmark: false,
+      ),
+      tabBarTheme: TabBarThemeData(
+        indicator: const SketchTabIndicator(),
+        indicatorSize: TabBarIndicatorSize.tab,
+        dividerColor: Colors.transparent,
+        labelColor: textPrimary,
+        unselectedLabelColor: textSecondary,
+        labelStyle: GoogleFonts.patrickHand(
+          fontSize: 19,
+          fontWeight: FontWeight.w700,
+        ),
+        unselectedLabelStyle: GoogleFonts.patrickHand(fontSize: 18),
+        overlayColor: WidgetStatePropertyAll(primary.withValues(alpha: 0.08)),
+      ),
       bottomNavigationBarTheme: const BottomNavigationBarThemeData(
         selectedItemColor: primary,
         unselectedItemColor: textSecondary,
-        type: BottomNavigationBarType.fixed,
         backgroundColor: surfaceColor,
-        elevation: 8,
-        selectedLabelStyle: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-        unselectedLabelStyle: TextStyle(fontSize: 12),
+        elevation: 0,
+        type: BottomNavigationBarType.fixed,
       ),
-
-      // ── DialogTheme ──
-      dialogTheme: DialogThemeData(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: surfaceColor,
+        modalBackgroundColor: surfaceColor,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        shape: SketchOutlineBorder(
+          side: BorderSide(color: SketchPalette.ink, width: 1.6),
+          radius: 18,
         ),
-        titleTextStyle: GoogleFonts.poppins(
-          fontSize: 20,
-          fontWeight: FontWeight.w600,
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: surfaceColor,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        shape: const SketchOutlineBorder(
+          side: BorderSide(color: SketchPalette.ink, width: 1.7),
+          radius: 14,
+          shadow: true,
+          hatch: true,
+        ),
+        titleTextStyle: GoogleFonts.patrickHand(
+          fontSize: 24,
+          fontWeight: FontWeight.w700,
           color: textPrimary,
         ),
+      ),
+      listTileTheme: const ListTileThemeData(iconColor: SketchPalette.ink),
+      progressIndicatorTheme: const ProgressIndicatorThemeData(
+        color: primary,
+        linearTrackColor: SketchPalette.paperShade,
+      ),
+      dividerTheme: const DividerThemeData(
+        color: SketchPalette.line,
+        thickness: 1.0,
+        space: 20,
+      ),
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: SketchPalette.stickyYellow,
+        contentTextStyle: GoogleFonts.patrickHand(
+          color: textPrimary,
+          fontSize: 17,
+        ),
+        actionTextColor: primaryDark,
+        behavior: SnackBarBehavior.floating,
+        elevation: 0,
+        shape: const SketchOutlineBorder(
+          side: BorderSide(color: SketchPalette.ink, width: 1.5),
+          radius: 8,
+          shadow: true,
+          hatch: false,
+        ),
+      ),
+      textSelectionTheme: const TextSelectionThemeData(
+        cursorColor: primary,
+        selectionColor: primaryLight,
+        selectionHandleColor: primary,
       ),
     );
   }

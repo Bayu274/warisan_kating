@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:warisan_kating/shared/widgets/sketchbook_widgets.dart';
 import 'package:provider/provider.dart';
 import 'package:warisan_kating/core/router/app_router.dart';
 import 'package:warisan_kating/features/auth/providers/auth_provider.dart';
@@ -25,14 +26,31 @@ class AuthGuardView extends StatelessWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 380),
         child: Padding(
-          padding: const EdgeInsets.all(28),
-          child: Column(
+          padding: const EdgeInsets.all(24),
+          child: SketchBox(
+            color: SketchPalette.paperLight,
+            radius: 14,
+            rotation: -0.008,
+            tape: SketchPalette.tapeBlue,
+            seed: 27,
+            padding: const EdgeInsets.fromLTRB(22, 28, 22, 22),
+            child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              CircleAvatar(
-                radius: 36,
-                backgroundColor: colors.primaryContainer,
-                child: Icon(icon, size: 36, color: colors.primary),
+              SizedBox(
+                width: 80,
+                height: 80,
+                child: SketchBox(
+                  color: SketchPalette.sageLight,
+                  borderColor: SketchPalette.ink,
+                  radius: 44,
+                  strokeWidth: 1.7,
+                  seed: 15,
+                  padding: EdgeInsets.zero,
+                  child: Center(
+                    child: Icon(icon, size: 38, color: SketchPalette.sage),
+                  ),
+                ),
               ),
               const SizedBox(height: 18),
               Text(
@@ -61,6 +79,7 @@ class AuthGuardView extends StatelessWidget {
                 label: const Text('Coba Mode Demo'),
               ),
             ],
+            ),
           ),
         ),
       ),

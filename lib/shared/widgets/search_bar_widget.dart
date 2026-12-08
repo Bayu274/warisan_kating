@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+/// Search field. Border, fill and fonts come from the sketchbook theme.
 class SearchBarWidget extends StatelessWidget {
   final ValueChanged<String>? onChanged;
   final TextEditingController? controller;
@@ -8,7 +9,6 @@ class SearchBarWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
     return TextField(
       controller: controller,
       onChanged: onChanged,
@@ -31,17 +31,7 @@ class SearchBarWidget extends StatelessWidget {
                         icon: const Icon(Icons.close_rounded),
                       ),
               ),
-        filled: true,
-        fillColor: colors.surface,
         contentPadding: const EdgeInsets.symmetric(vertical: 14),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: colors.outlineVariant),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: colors.primary, width: 1.5),
-        ),
       ),
     );
   }

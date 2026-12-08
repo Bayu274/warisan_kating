@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:warisan_kating/shared/widgets/sketchbook_widgets.dart';
 import 'package:provider/provider.dart';
 import 'package:warisan_kating/features/auth/providers/auth_provider.dart';
 import 'package:warisan_kating/services/barter_service.dart';
@@ -229,26 +230,12 @@ class _StatusBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (label, color) = switch (status) {
-      BarterStatus.pending => ('Menunggu', Colors.orange),
-      BarterStatus.accepted => ('Diterima', Colors.green),
-      BarterStatus.rejected => ('Ditolak', Colors.red),
-      BarterStatus.completed => ('Selesai', Colors.indigo),
+      BarterStatus.pending => ('Menunggu', SketchPalette.stickyYellow),
+      BarterStatus.accepted => ('Diterima', SketchPalette.tapeGreen),
+      BarterStatus.rejected => ('Ditolak', SketchPalette.tapePink),
+      BarterStatus.completed => ('Selesai', SketchPalette.tapeBlue),
     };
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          color: color,
-          fontSize: 12,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-    );
+    return SketchSticker(label: label, color: color, rotation: 0.04);
   }
 }

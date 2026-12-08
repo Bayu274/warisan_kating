@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:warisan_kating/shared/widgets/sketchbook_widgets.dart';
 import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
 import 'package:warisan_kating/core/router/app_router.dart';
@@ -62,14 +63,33 @@ class ItemDetailScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            AspectRatio(
-              aspectRatio: 1,
-              child: Container(
-                color: Colors.grey[200],
-                width: double.infinity,
-                child: AppImage(
-                  url: item.imageUrl,
-                  placeholder: _placeholder(),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(22, 18, 24, 4),
+              child: SketchBox(
+                color: SketchPalette.paperLight,
+                radius: 8,
+                strokeWidth: 1.8,
+                seed: item.id.hashCode & 0xFFFF,
+                rotation: -0.012,
+                tape: SketchPalette.tapeYellow,
+                padding: const EdgeInsets.fromLTRB(9, 12, 9, 9),
+                child: AspectRatio(
+                  aspectRatio: 1,
+                  child: SketchBox(
+                    color: SketchPalette.paperShade,
+                    radius: 5,
+                    strokeWidth: 1.2,
+                    shadow: false,
+                    seed: 8,
+                    padding: const EdgeInsets.all(3),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(3),
+                      child: AppImage(
+                        url: item.imageUrl,
+                        placeholder: _placeholder(),
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -128,7 +148,7 @@ class ItemDetailScreen extends StatelessWidget {
                     'Diunggah ${formatRelativeTime(item.timestamp)}',
                   ),
                   const SizedBox(height: 16),
-                  const Divider(),
+                  const SketchDivider(),
                   const SizedBox(height: 8),
                   Text('Deskripsi', style: theme.textTheme.titleMedium),
                   const SizedBox(height: 6),
@@ -271,7 +291,6 @@ class ItemDetailScreen extends StatelessWidget {
               controller: msgCtrl,
               decoration: const InputDecoration(
                 labelText: 'Pesan / tawarkan barang',
-                border: OutlineInputBorder(),
               ),
               maxLines: 2,
             ),
@@ -326,14 +345,14 @@ class ItemDetailScreen extends StatelessWidget {
   }
 
   Widget _placeholder() =>
-      Center(child: Icon(Icons.image_outlined, size: 64, color: Colors.grey[400]));
+      Center(child: Icon(Icons.image_outlined, size: 64, color: SketchPalette.inkSoft));
 
   Widget _infoChip(IconData icon, String label) => Row(
         children: [
-          Icon(icon, size: 18, color: Colors.grey[600]),
+          Icon(icon, size: 18, color: SketchPalette.inkSoft),
           const SizedBox(width: 6),
           Flexible(
-            child: Text(label, style: TextStyle(color: Colors.grey[700])),
+            child: Text(label, style: TextStyle(color: SketchPalette.ink)),
           ),
         ],
       );
