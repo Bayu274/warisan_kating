@@ -2,10 +2,23 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
+final Map<String, Uint8List> _dataUriCache = {};
+const int _maxDataUriCache = 60;
+
 Uint8List? _decodeDataUri(String url) {
   if (!url.startsWith('data:')) return null;
+  final cached = _dataUriCache.remove(url);
+  if (cached != null) {
+    _dataUriCache[url] = cached;
+    return cached;
+  }
   try {
-    return UriData.parse(url).contentAsBytes();
+    final bytes = UriData.parse(url).contentAsBytes();
+    _dataUriCache[url] = bytes;
+    while (_dataUriCache.length > _maxDataUriCache) {
+      _dataUriCache.remove(_dataUriCache.keys.first);
+    }
+    return bytes;
   } catch (_) {
     return null;
   }
@@ -40,6 +53,7 @@ class AppImage extends StatelessWidget {
       return Image.memory(
         bytes,
         fit: fit,
+        gaplessPlayback: true,
         errorBuilder: (_, _, _) => placeholder,
       );
     }

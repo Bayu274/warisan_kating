@@ -230,16 +230,19 @@ class ItemDetailScreen extends StatelessWidget {
     );
     if (confirm != true || !context.mounted) return;
 
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+
     try {
       await context.read<ItemService>().deleteItem(item.id);
       if (!context.mounted) return;
-      Navigator.pop(context);
-      ScaffoldMessenger.of(context).showSnackBar(
+      navigator.pop();
+      messenger.showSnackBar(
         const SnackBar(content: Text('Barang berhasil dihapus.')),
       );
     } catch (e) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      messenger.showSnackBar(
         SnackBar(content: Text('Gagal menghapus: $e')),
       );
     }
@@ -279,72 +282,10 @@ class ItemDetailScreen extends StatelessWidget {
   }
 
   void _showBarterDialog(BuildContext context, String currentUserId) {
-    final msgCtrl = TextEditingController();
-
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Ajukan Barter'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text('Kamu ingin barter untuk "${item.title}"'),
-            const SizedBox(height: 12),
-            TextField(
-              controller: msgCtrl,
-              decoration: const InputDecoration(
-                labelText: 'Pesan / tawarkan barang',
-              ),
-              maxLines: 2,
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Batal'),
-          ),
-          FilledButton(
-            onPressed: () async {
-              final text = msgCtrl.text.trim();
-              if (text.isEmpty) {
-                ScaffoldMessenger.of(ctx).showSnackBar(
-                  const SnackBar(content: Text('Tulis tawaran bartermu dulu.')),
-                );
-                return;
-              }
-              final barter = Barter(
-                id: _uuid.v4(),
-                itemId: item.id,
-                offerItemId: '',
-                requesterId: currentUserId,
-                ownerId: item.sellerId,
-                message: text,
-                status: BarterStatus.pending,
-                createdAt: DateTime.now(),
-              );
-              try {
-                await ctx.read<BarterService>().createRequest(barter);
-                if (!ctx.mounted) return;
-                Navigator.pop(ctx);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Permintaan barter terkirim!'),
-                  ),
-                );
-              } catch (e) {
-                if (!ctx.mounted) return;
-                Navigator.pop(ctx);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('Gagal mengirim: $e')),
-                );
-              }
-            },
-            child: const Text('Kirim'),
-          ),
-        ],
-      ),
-    ).whenComplete(msgCtrl.dispose);
+      builder: (_) => _BarterDialog(item: item, currentUserId: currentUserId),
+    );
   }
 
   Widget _placeholder() =>
@@ -361,4 +302,92 @@ class ItemDetailScreen extends StatelessWidget {
       );
 
   String _fmtDate(DateTime dt) => '${dt.day}/${dt.month}/${dt.year}';
+}
+
+class _BarterDialog extends StatefulWidget {
+  final Item item;
+  final String currentUserId;
+
+  const _BarterDialog({required this.item, required this.currentUserId});
+
+  @override
+  State<_BarterDialog> createState() => _BarterDialogState();
+}
+
+class _BarterDialogState extends State<_BarterDialog> {
+  final _msgCtrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _msgCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Ajukan Barter'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text('Kamu ingin barter untuk "${widget.item.title}"'),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _msgCtrl,
+            decoration: const InputDecoration(
+              labelText: 'Pesan / tawarkan barang',
+            ),
+            maxLines: 2,
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Batal'),
+        ),
+        FilledButton(
+          onPressed: () async {
+            final text = _msgCtrl.text.trim();
+            if (text.isEmpty) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Tulis tawaran bartermu dulu.')),
+              );
+              return;
+            }
+            final barter = Barter(
+              id: _uuid.v4(),
+              itemId: widget.item.id,
+              offerItemId: '',
+              requesterId: widget.currentUserId,
+              ownerId: widget.item.sellerId,
+              message: text,
+              status: BarterStatus.pending,
+              createdAt: DateTime.now(),
+            );
+            final barterService = context.read<BarterService>();
+            final navigator = Navigator.of(context);
+            final messenger = ScaffoldMessenger.of(context);
+            try {
+              await barterService.createRequest(barter);
+              if (!mounted) return;
+              navigator.pop();
+              messenger.showSnackBar(
+                const SnackBar(
+                  content: Text('Permintaan barter terkirim!'),
+                ),
+              );
+            } catch (e) {
+              if (!mounted) return;
+              navigator.pop();
+              messenger.showSnackBar(
+                SnackBar(content: Text('Gagal mengirim: $e')),
+              );
+            }
+          },
+          child: const Text('Kirim'),
+        ),
+      ],
+    );
+  }
 }

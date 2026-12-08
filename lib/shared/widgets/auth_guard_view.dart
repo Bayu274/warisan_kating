@@ -23,10 +23,10 @@ class AuthGuardView extends StatelessWidget {
     final colors = theme.colorScheme;
 
     return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 380),
-        child: Padding(
-          padding: const EdgeInsets.all(24),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 380),
           child: SketchBox(
             color: SketchPalette.paperLight,
             radius: 14,

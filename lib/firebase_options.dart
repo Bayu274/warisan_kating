@@ -50,20 +50,20 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions web = FirebaseOptions(
-    apiKey: 'AIzaSyDHSyJ7qb4Ay--TwaZ8XsNiFy9ue4gNKJo',
-    appId: '1:674705990261:web:a71907ec68555c61e80e3c',
-    messagingSenderId: '674705990261',
-    projectId: 'warisan-kating',
-    authDomain: 'warisan-kating.firebaseapp.com',
-    storageBucket: 'warisan-kating.firebasestorage.app',
-    measurementId: 'G-EV6VHMVF66',
+    apiKey: 'AIzaSyAbPBwLKn4Vgmw3n92mAasEJlH7MAmgM1A',
+    appId: '1:505678715674:web:3f6d4116f5bcc4e8046aa3',
+    messagingSenderId: '505678715674',
+    projectId: 'warisankating',
+    authDomain: 'warisankating.firebaseapp.com',
+    storageBucket: 'warisankating.firebasestorage.app',
+    measurementId: 'G-SCGQBT85LK',
   );
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyDXSNG_o17XpMfc_48SSJCXmoLj830Q1VM',
-    appId: '1:674705990261:android:0ab4745b18433beee80e3c',
-    messagingSenderId: '674705990261',
-    projectId: 'warisan-kating',
-    storageBucket: 'warisan-kating.firebasestorage.app',
+    apiKey: 'AIzaSyB5KukDGHJaFaWCe0V6qT_ttEZ4scVHauE',
+    appId: '1:505678715674:android:cea63b247ebb7e3b046aa3',
+    messagingSenderId: '505678715674',
+    projectId: 'warisankating',
+    storageBucket: 'warisankating.firebasestorage.app',
   );
 }

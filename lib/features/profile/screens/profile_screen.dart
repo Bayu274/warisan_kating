@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:warisan_kating/shared/widgets/sketchbook_widgets.dart';
 import 'package:provider/provider.dart';
 import 'package:warisan_kating/core/router/app_router.dart';
@@ -42,15 +45,43 @@ class ProfileScreen extends StatelessWidget {
   }
 }
 
-class _SignedInProfileBody extends StatelessWidget {
+class _SignedInProfileBody extends StatefulWidget {
   final User user;
   final bool isDemo;
 
   const _SignedInProfileBody({required this.user, required this.isDemo});
 
+  @override
+  State<_SignedInProfileBody> createState() => _SignedInProfileBodyState();
+}
+
+class _SignedInProfileBodyState extends State<_SignedInProfileBody> {
+  late final Stream<List<Item>> _itemsStream;
+
+  @override
+  void initState() {
+    super.initState();
+    _itemsStream = context.read<ItemService>().itemsStream();
+  }
+
   Future<void> _changeAvatar(BuildContext context) async {
     final picker = context.read<ImagePickerService>();
-    final file = await picker.pickFromGallery();
+    File? file;
+    try {
+      file = await picker.pickFromGallery();
+    } on PlatformException catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Tidak bisa membuka galeri: ${e.message ?? e.code}')),
+      );
+      return;
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Gagal memproses foto: $e')),
+      );
+      return;
+    }
     if (file == null || !context.mounted) return;
 
     try {
@@ -68,68 +99,10 @@ class _SignedInProfileBody extends StatelessWidget {
   }
 
   void _showEditDialog(BuildContext context) {
-    final nameCtrl = TextEditingController(text: user.name);
-    final prodiCtrl = TextEditingController(text: user.studyProgram);
-    final contactCtrl = TextEditingController(text: user.contact);
-
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Edit Profil'),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: nameCtrl,
-                decoration: const InputDecoration(labelText: 'Nama Lengkap'),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: prodiCtrl,
-                decoration: const InputDecoration(labelText: 'Program Studi'),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: contactCtrl,
-                decoration: const InputDecoration(labelText: 'Kontak / No. HP'),
-                keyboardType: TextInputType.phone,
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Batal'),
-          ),
-          FilledButton(
-            onPressed: () async {
-              if (nameCtrl.text.trim().isEmpty) return;
-              try {
-                await context.read<AuthProvider>().updateProfile(
-                      name: nameCtrl.text,
-                      studyProgram: prodiCtrl.text,
-                      contact: contactCtrl.text,
-                    );
-                if (!ctx.mounted) return;
-                Navigator.pop(ctx);
-              } catch (e) {
-                if (!ctx.mounted) return;
-                ScaffoldMessenger.of(ctx).showSnackBar(
-                  SnackBar(content: Text('Gagal menyimpan: $e')),
-                );
-              }
-            },
-            child: const Text('Simpan'),
-          ),
-        ],
-      ),
-    ).whenComplete(() {
-      nameCtrl.dispose();
-      prodiCtrl.dispose();
-      contactCtrl.dispose();
-    });
+      builder: (_) => _EditProfileDialog(user: widget.user),
+    );
   }
 
   Future<void> _deleteItem(BuildContext context, Item item) async {
@@ -170,7 +143,8 @@ class _SignedInProfileBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final itemService = context.read<ItemService>();
+    final user = widget.user;
+    final isDemo = widget.isDemo;
 
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -307,7 +281,7 @@ class _SignedInProfileBody extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         StreamBuilder<List<Item>>(
-          stream: itemService.itemsStream(),
+          stream: _itemsStream,
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting) {
               return const Padding(
@@ -384,6 +358,92 @@ class _SignedInProfileBody extends StatelessWidget {
                   .toList(),
             );
           },
+        ),
+      ],
+    );
+  }
+}
+
+class _EditProfileDialog extends StatefulWidget {
+  final User user;
+
+  const _EditProfileDialog({required this.user});
+
+  @override
+  State<_EditProfileDialog> createState() => _EditProfileDialogState();
+}
+
+class _EditProfileDialogState extends State<_EditProfileDialog> {
+  late final TextEditingController _nameCtrl;
+  late final TextEditingController _prodiCtrl;
+  late final TextEditingController _contactCtrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _nameCtrl = TextEditingController(text: widget.user.name);
+    _prodiCtrl = TextEditingController(text: widget.user.studyProgram);
+    _contactCtrl = TextEditingController(text: widget.user.contact);
+  }
+
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    _prodiCtrl.dispose();
+    _contactCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Edit Profil'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: _nameCtrl,
+              decoration: const InputDecoration(labelText: 'Nama Lengkap'),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _prodiCtrl,
+              decoration: const InputDecoration(labelText: 'Program Studi'),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _contactCtrl,
+              decoration: const InputDecoration(labelText: 'Kontak / No. HP'),
+              keyboardType: TextInputType.phone,
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Batal'),
+        ),
+        FilledButton(
+          onPressed: () async {
+            if (_nameCtrl.text.trim().isEmpty) return;
+            try {
+              await context.read<AuthProvider>().updateProfile(
+                    name: _nameCtrl.text,
+                    studyProgram: _prodiCtrl.text,
+                    contact: _contactCtrl.text,
+                  );
+              if (!context.mounted) return;
+              Navigator.pop(context);
+            } catch (e) {
+              if (!context.mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text('Gagal menyimpan: $e')),
+              );
+            }
+          },
+          child: const Text('Simpan'),
         ),
       ],
     );

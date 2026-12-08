@@ -22,6 +22,7 @@ class AuthProvider extends ChangeNotifier {
   User? _user;
   bool _loading = false;
   bool _isDemo = false;
+  bool _authOpInProgress = false;
 
   User? get user => _user;
   String? get currentUserId => _user?.id;
@@ -38,12 +39,15 @@ class AuthProvider extends ChangeNotifier {
       return;
     }
 
+    if (_authOpInProgress) return;
+
     _isDemo = false;
     _user = authUser;
     notifyListeners();
 
     try {
       final profile = await userService.getUserById(authUser.id);
+      if (_user?.id != authUser.id) return;
       if (profile != null) {
         _user = profile;
       } else {
@@ -60,6 +64,7 @@ class AuthProvider extends ChangeNotifier {
     required String password,
   }) async {
     _setLoading(true);
+    _authOpInProgress = true;
     try {
       final authUser = await authService.signInWithEmail(
         email: email,
@@ -70,6 +75,7 @@ class AuthProvider extends ChangeNotifier {
       _user = profile ?? authUser;
       notifyListeners();
     } finally {
+      _authOpInProgress = false;
       _setLoading(false);
     }
   }
@@ -82,6 +88,7 @@ class AuthProvider extends ChangeNotifier {
     String contact = '',
   }) async {
     _setLoading(true);
+    _authOpInProgress = true;
     try {
       final created = await authService.signUpWithEmail(
         name: name,
@@ -97,6 +104,7 @@ class AuthProvider extends ChangeNotifier {
       } catch (_) {}
       notifyListeners();
     } finally {
+      _authOpInProgress = false;
       _setLoading(false);
     }
   }

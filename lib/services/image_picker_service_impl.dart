@@ -31,18 +31,18 @@ class ImagePickerServiceImpl implements ImagePickerService {
     return _compressToTarget(File(picked.path));
   }
 
-  /// Iteratively lowers JPEG quality until the file is ≤ [maxBytes].
+  /// Iteratively lowers JPEG quality from [original] until the file is ≤ [maxBytes].
   /// Starts at quality 90 and steps down by 10 each pass.
   Future<File> _compressToTarget(
     File original, {
     int maxBytes = 300 * 1024, // 300 KB
   }) async {
     int quality = 90;
-    File current = original;
+    File? lastCompressed;
 
     while (quality >= 10) {
       final XFile? result = await FlutterImageCompress.compressAndGetFile(
-        current.absolute.path,
+        original.absolute.path,
         _targetPath(original.path, quality),
         quality: quality,
         format: CompressFormat.jpeg,
@@ -51,13 +51,14 @@ class ImagePickerServiceImpl implements ImagePickerService {
       if (result == null) break; // compression failed — use what we have
 
       final compressed = File(result.path);
+      lastCompressed = compressed;
       if (await compressed.length() <= maxBytes) return compressed;
 
       quality -= 10;
     }
 
     // If we exit the loop, return the last compressed result (best effort).
-    return current;
+    return lastCompressed ?? original;
   }
 
   /// Generates a unique output path so compressor doesn't overwrite the source.

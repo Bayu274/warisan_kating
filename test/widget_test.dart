@@ -50,13 +50,15 @@ void main() {
     await tester.pumpWidget(buildTestApp());
     await tester.pumpAndSettle();
 
-    // Go to Add tab (auth-guarded when logged out)
-    await tester.tap(find.text('Add'));
+    // Go to Tambah tab (auth-guarded when logged out)
+    await tester.tap(find.text('Tambah'));
     await tester.pumpAndSettle();
 
     expect(find.text('Masuk untuk unggah barang'), findsOneWidget);
 
     // Sign in with Demo Mode
+    await tester.ensureVisible(find.text('Coba Mode Demo'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Coba Mode Demo'));
     await tester.pumpAndSettle();
 

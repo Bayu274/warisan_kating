@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:warisan_kating/shared/widgets/sketchbook_widgets.dart';
 import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
@@ -64,10 +65,26 @@ class _AddProductScreenState extends State<AddProductScreen> {
     if (source == null || !mounted) return;
 
     final service = context.read<ImagePickerService>();
-    final file = switch (source) {
-      _ImageSourceChoice.camera => await service.pickFromCamera(),
-      _ImageSourceChoice.gallery => await service.pickFromGallery(),
-    };
+    File? file;
+    try {
+      file = switch (source) {
+        _ImageSourceChoice.camera => await service.pickFromCamera(),
+        _ImageSourceChoice.gallery => await service.pickFromGallery(),
+      };
+    } on PlatformException catch (e) {
+      if (!mounted) return;
+      final label = source == _ImageSourceChoice.camera ? 'kamera' : 'galeri';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Tidak bisa membuka $label: ${e.message ?? e.code}')),
+      );
+      return;
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Gagal memproses foto: $e')),
+      );
+      return;
+    }
     if (!mounted) return;
 
     if (file != null) {
