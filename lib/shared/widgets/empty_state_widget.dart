@@ -1,17 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:warisan_kating/shared/widgets/sketchbook_widgets.dart';
 
+<<<<<<< HEAD
+/// Reusable empty-state widget with an icon, title, optional subtitle, and action.
+=======
 /// Reusable empty-state note with an icon, title, and optional subtitle.
+>>>>>>> 8a8b892b7260a074fb1d826b71e3bbfd658981f9
 class EmptyStateWidget extends StatelessWidget {
   final IconData icon;
   final String title;
   final String? subtitle;
+  final String? actionLabel;
+  final VoidCallback? onAction;
 
   const EmptyStateWidget({
     super.key,
     required this.icon,
     required this.title,
     this.subtitle,
+    this.actionLabel,
+    this.onAction,
   });
 
   @override
@@ -62,7 +70,21 @@ class EmptyStateWidget extends StatelessWidget {
                 ),
               ],
             ],
+<<<<<<< HEAD
+            if (actionLabel != null && onAction != null) ...[
+              const SizedBox(height: 18),
+              OutlinedButton(
+                onPressed: onAction,
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(140, 42),
+                ),
+                child: Text(actionLabel!),
+              ),
+            ],
+          ],
+=======
           ),
+>>>>>>> 8a8b892b7260a074fb1d826b71e3bbfd658981f9
         ),
       ),
     );
